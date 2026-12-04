@@ -3,7 +3,11 @@ import multer from 'multer'
 import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { readDb, writeDb } from '../data/store.js'
+import { readDb, writeDb, uniqueSlug } from '../data/store.js'
+import { requireAdmin, isAdminReq } from '../middleware/auth.js'
+
+// Cost price is internal; the public API never exposes it
+const publicView = (p) => { const { costPrice, ...rest } = p; return rest }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const UPLOADS_DIR = path.join(__dirname, '..', 'uploads')
@@ -36,6 +40,14 @@ function parseBool(val, fallback = true) {
   return fallback
 }
 
+// '' or 'null' means "don't track stock"; otherwise a whole number >= 0
+function parseStock(val, fallback) {
+  if (val === undefined) return fallback
+  if (val === '' || val === null || val === 'null') return null
+  const n = Math.round(Number(val))
+  return Number.isFinite(n) && n >= 0 ? n : fallback
+}
+
 // GET /api/products
 router.get('/', (req, res) => {
   const { cat, q } = req.query
@@ -55,12 +67,20 @@ router.get('/', (req, res) => {
     )
   }
 
-  res.json(items)
+  res.json(isAdminReq(req) ? items : items.map(publicView))
+})
+
+// GET /api/products/by-slug/:slug  (public, used by product pages and share links)
+router.get('/by-slug/:slug', (req, res) => {
+  const db = readDb()
+  const p = db.products.find((x) => x.slug === req.params.slug)
+  if (!p || p.available === false) return res.status(404).json({ error: 'Product not found.' })
+  res.json(isAdminReq(req) ? p : publicView(p))
 })
 
 // POST /api/products
-router.post('/', upload.single('image'), (req, res) => {
-  const { name, cat, price, unit, img, tag, eggless, rating, desc } = req.body
+router.post('/', requireAdmin, upload.single('image'), (req, res) => {
+  const { name, cat, price, unit, img, tag, eggless, rating, desc, stock, available, costPrice, serves, shelfLife, ingredients, allergens } = req.body
 
   if (!name || !String(name).trim()) {
     return res.status(400).json({ error: 'Product name is required.' })
@@ -88,6 +108,14 @@ router.post('/', upload.single('image'), (req, res) => {
     eggless: parseBool(eggless, true),
     rating: Number(rating) > 0 && Number(rating) <= 5 ? Number(rating) : 4.8,
     desc: (desc && String(desc).trim()) || 'Freshly baked at Radhe Krishna Bakery.',
+    stock: parseStock(stock, null),
+    available: parseBool(available, true),
+    costPrice: Math.max(0, Math.round(Number(costPrice) || 0)),
+    serves: String(serves || '').trim(),
+    shelfLife: String(shelfLife || '').trim(),
+    ingredients: String(ingredients || '').trim(),
+    allergens: String(allergens || '').trim(),
+    slug: uniqueSlug(String(name), new Set(db.products.map((p) => p.slug)), db.nextProductId - 1),
   }
 
   db.products.unshift(newProduct)
@@ -97,7 +125,7 @@ router.post('/', upload.single('image'), (req, res) => {
 })
 
 // PUT /api/products/:id
-router.put('/:id', upload.single('image'), (req, res) => {
+router.put('/:id', requireAdmin, upload.single('image'), (req, res) => {
   const id = Number(req.params.id)
   const db = readDb()
   const idx = db.products.findIndex((p) => p.id === id)
@@ -106,7 +134,7 @@ router.put('/:id', upload.single('image'), (req, res) => {
   }
 
   const existing = db.products[idx]
-  const { name, cat, price, unit, img, tag, eggless, rating, desc } = req.body
+  const { name, cat, price, unit, img, tag, eggless, rating, desc, stock, available, costPrice, serves, shelfLife, ingredients, allergens } = req.body
 
   const updated = {
     ...existing,
@@ -129,6 +157,15 @@ router.put('/:id', upload.single('image'), (req, res) => {
         ? Number(rating)
         : existing.rating,
     desc: desc !== undefined ? String(desc).trim() : existing.desc,
+    stock: stock !== undefined ? parseStock(stock, existing.stock) : existing.stock,
+    available: available !== undefined ? parseBool(available, existing.available) : existing.available,
+    costPrice:
+      costPrice !== undefined ? Math.max(0, Math.round(Number(costPrice) || 0)) : existing.costPrice,
+    serves: serves !== undefined ? String(serves).trim() : existing.serves || '',
+    shelfLife: shelfLife !== undefined ? String(shelfLife).trim() : existing.shelfLife || '',
+    ingredients: ingredients !== undefined ? String(ingredients).trim() : existing.ingredients || '',
+    allergens: allergens !== undefined ? String(allergens).trim() : existing.allergens || '',
+    slug: existing.slug, // never change: shared links must keep working
   }
 
   db.products[idx] = updated
@@ -138,7 +175,7 @@ router.put('/:id', upload.single('image'), (req, res) => {
 })
 
 // DELETE /api/products/:id
-router.delete('/:id', (req, res) => {
+router.delete('/:id', requireAdmin, (req, res) => {
   const id = Number(req.params.id)
   const db = readDb()
   const idx = db.products.findIndex((p) => p.id === id)

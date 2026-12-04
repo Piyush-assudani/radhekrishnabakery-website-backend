@@ -1,36 +1,114 @@
 import express from 'express'
 import cors from 'cors'
+import compression from 'compression'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import productsRouter from './routes/products.js'
 import ordersRouter from './routes/orders.js'
+import accountRouter from './routes/account.js'
+import { customers, deals, tasks, upsertCustomer, DEAL_STAGES, DEAL_TYPES, CUSTOMER_STATUSES } from './routes/crm.js'
+import { ingredients, suppliers, movements, purchases } from './routes/inventory.js'
+import { expenses, coupons, couponPublic, settingsPublic, settingsAdmin, reports, EXPENSE_CATEGORIES } from './routes/finance.js'
 import { CATEGORIES } from './data/seed.js'
+import { policiesPublic, policiesAdmin } from './routes/policies.js'
+import { mountSeo } from './routes/seo.js'
+import { buildFaq, buildAbout } from './data/content.js'
+import { withLabels } from './lib/seo.js'
+import { readDb, writeDb, nextId } from './data/store.js'
+import { requireAdmin, checkPassword, issueToken } from './middleware/auth.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT) || 5050
 
 const app = express()
+app.set('trust proxy', true)
+app.disable('x-powered-by')
+app.use(compression())
+app.use((_req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' })
+  next()
+})
 
 app.use(cors())
-app.use(express.json())
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')))
+app.use(express.json({ limit: '1mb' }))
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '30d' }))
 
+// ---------- Public ----------
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'radhe-krishna-bakery-backend', paymentMode: 'COD_ONLY' })
 })
+app.get('/api/categories', (_req, res) => res.json(CATEGORIES))
+app.use('/api/settings', settingsPublic)
+app.use('/api/coupons', couponPublic)
+app.get('/api/content', (_req, res) => {
+  const s = withLabels(readDb().settings)
+  res.json({ faq: buildFaq(s), about: buildAbout(s) })
+})
+app.use('/api/policies', policiesPublic)
+app.use('/api/products', productsRouter) // GET public; writes protected inside
+app.use('/api/orders', ordersRouter) // POST + /track public; rest protected inside
+app.use('/api/account', accountRouter) // customer sign-up / login / profile / order history
 
-app.get('/api/categories', (_req, res) => {
-  res.json(CATEGORIES)
+// Website contact / bulk-order enquiry -> creates a CRM lead + a deal in the "New" stage
+app.post('/api/enquiries', (req, res) => {
+  const b = req.body || {}
+  const name = String(b.name || '').trim()
+  const phone = String(b.phone || '').trim()
+  const message = String(b.message || '').trim()
+  if (!name) return res.status(400).json({ error: 'Please enter your name.' })
+  if (phone.replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Please enter a valid 10-digit phone number.' })
+  if (!message) return res.status(400).json({ error: 'Please tell us what you need.' })
+  const db = readDb()
+  const cust = upsertCustomer(db, { name, phone, email: b.email, source: 'Website enquiry', status: 'Lead' })
+  const type = DEAL_TYPES.includes(b.type) ? b.type : 'Other'
+  const deal = {
+    id: nextId(db, 'deals'), title: `${type} enquiry — ${name}`, customerId: cust.id, contactName: name, phone,
+    email: String(b.email || '').trim(), type, value: 0, stage: 'New', expectedDate: String(b.date || '').slice(0, 10),
+    source: 'Website', notes: message.slice(0, 1000), lostReason: '',
+    activities: [{ at: new Date().toISOString(), text: 'Enquiry received from website' }],
+    createdAt: new Date().toISOString(),
+  }
+  db.deals.unshift(deal)
+  writeDb(db)
+  res.status(201).json({ ok: true })
 })
 
-app.use('/api/products', productsRouter)
-app.use('/api/orders', ordersRouter)
+// ---------- Admin ----------
+app.post('/api/admin/login', (req, res) => {
+  if (!checkPassword(req.body?.password ?? '')) return res.status(401).json({ error: 'Wrong password.' })
+  res.json({ token: issueToken() })
+})
+
+const admin = express.Router()
+admin.use(requireAdmin)
+admin.get('/me', (_req, res) => res.json({ ok: true }))
+admin.get('/meta', (_req, res) =>
+  res.json({ dealStages: DEAL_STAGES, dealTypes: DEAL_TYPES, customerStatuses: CUSTOMER_STATUSES, expenseCategories: EXPENSE_CATEGORIES })
+)
+admin.use('/customers', customers)
+admin.use('/deals', deals)
+admin.use('/tasks', tasks)
+admin.use('/ingredients', ingredients)
+admin.use('/suppliers', suppliers)
+admin.use('/stock-moves', movements)
+admin.use('/purchases', purchases)
+admin.use('/expenses', expenses)
+admin.use('/coupons', coupons)
+admin.use('/settings', settingsAdmin)
+admin.use('/reports', reports)
+admin.use('/policies', policiesAdmin)
+app.use('/api/admin', admin)
+
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }))
+
+mountSeo(app) // robots.txt, sitemap.xml, llms.txt, manifest, admin + website with SEO meta
 
 app.use((err, _req, res, _next) => {
   console.error(err)
-  res.status(500).json({ error: err.message || 'Internal server error' })
+  res.status(err.status || 500).json({ error: err.message || 'Internal server error' })
 })
 
 app.listen(PORT, () => {
   console.log(`Radhe Krishna Bakery backend running at http://localhost:${PORT}`)
+  if (!process.env.ADMIN_PASSWORD) console.log('Admin login password: admin123 (set ADMIN_PASSWORD or change it in Settings)')
 })

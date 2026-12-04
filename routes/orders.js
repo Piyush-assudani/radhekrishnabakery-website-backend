@@ -1,26 +1,187 @@
 import express from 'express'
-import { readDb, writeDb } from '../data/store.js'
+import crypto from 'node:crypto'
+import { readDb, writeDb, publicSettings } from '../data/store.js'
+import { requireAdmin, isAdminReq } from '../middleware/auth.js'
+import { upsertCustomer } from './crm.js'
+import { applyCoupon } from './finance.js'
+import { digits } from './crud.js'
+import { accountFromReq, customerOrderView } from './account.js'
 
 const router = express.Router()
 
-export const ORDER_STATUSES = [
-  'Pending',
-  'Confirmed',
-  'Baking',
-  'Out for Delivery',
-  'Delivered',
-  'Cancelled',
-]
+export const ORDER_STATUSES = ['Pending', 'Confirmed', 'Baking', 'Out for Delivery', 'Delivered', 'Cancelled']
+const PAYMENT_STATUSES = ['Unpaid', 'Paid']
+
+function restoreStock(db, order) {
+  for (const it of order.items) {
+    const p = db.products.find((x) => x.id === Number(it.id))
+    if (p && p.stock !== null && p.stock !== undefined) p.stock += it.qty
+  }
+}
+
+// ---------- Public ----------
+
+// POST /api/orders — Cash on Delivery (COD) only
+router.post('/', (req, res) => {
+  const { customer, items, notes, couponCode, fulfilment, deliveryDate } = req.body || {}
+  const db = readDb()
+  const settings = db.settings
+
+  // Staff placing phone / walk-in orders from the admin panel bypass the closed switch
+  if (!settings.acceptingOrders && !isAdminReq(req)) {
+    return res.status(503).json({ error: settings.closedMessage || 'Orders are currently closed.' })
+  }
+  if (!customer || !String(customer.name || '').trim()) {
+    return res.status(400).json({ error: 'Customer name is required.' })
+  }
+  if (digits(customer.phone).length < 10) {
+    return res.status(400).json({ error: 'Please enter a valid 10-digit phone number.' })
+  }
+  const pickup = fulfilment === 'Pickup'
+  if (!pickup && !String(customer.address || '').trim()) {
+    return res.status(400).json({ error: 'Delivery address is required.' })
+  }
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: 'Order must contain at least one item.' })
+  }
+
+  // Total requested qty per catalog product (the same product can appear on several lines)
+  const wanted = new Map()
+  const normalizedItems = []
+  for (const item of items) {
+    const qty = Math.min(100, Math.max(1, Math.round(Number(item.qty) || 1)))
+    const isCustom = !item.id || String(item.id).startsWith('custom-')
+    const catalogProduct = isCustom ? null : db.products.find((p) => p.id === Number(item.id))
+    if (!isCustom && !catalogProduct) {
+      return res.status(400).json({ error: `"${item.name || 'An item'}" is no longer on the menu. Please refresh.` })
+    }
+    if (catalogProduct) {
+      if (catalogProduct.available === false) {
+        return res.status(400).json({ error: `Sorry, ${catalogProduct.name} is currently unavailable.` })
+      }
+      wanted.set(catalogProduct.id, (wanted.get(catalogProduct.id) || 0) + qty)
+    }
+    const unitPrice = catalogProduct ? catalogProduct.price : Math.max(1, Math.round(Number(item.price) || 0))
+    normalizedItems.push({
+      id: item.id,
+      name: catalogProduct ? catalogProduct.name : String(item.name || 'Custom Item').slice(0, 120),
+      unit: catalogProduct ? catalogProduct.unit : String(item.unit || 'custom'),
+      img: catalogProduct ? catalogProduct.img : item.img || '',
+      price: unitPrice,
+      qty,
+      lineTotal: unitPrice * qty,
+      customDetails: item.customDetails || null,
+    })
+  }
+  for (const [pid, qty] of wanted) {
+    const p = db.products.find((x) => x.id === pid)
+    if (p.stock !== null && p.stock !== undefined && p.stock < qty) {
+      return res.status(400).json({
+        error: p.stock === 0 ? `Sorry, ${p.name} is sold out.` : `Only ${p.stock} of ${p.name} left in stock.`,
+      })
+    }
+  }
+
+  const subtotal = normalizedItems.reduce((sum, i) => sum + i.lineTotal, 0)
+  let discount = 0
+  let appliedCoupon = null
+  if (couponCode) {
+    const out = applyCoupon(db, couponCode, subtotal)
+    if (out.error) return res.status(400).json({ error: out.error })
+    discount = out.discount
+    appliedCoupon = out.coupon
+  }
+  const afterDiscount = subtotal - discount
+  const deliveryFee = pickup || afterDiscount >= settings.freeDeliveryMin ? 0 : settings.deliveryFee
+  const total = afterDiscount + deliveryFee
+
+  // Reserve stock
+  for (const [pid, qty] of wanted) {
+    const p = db.products.find((x) => x.id === pid)
+    if (p.stock !== null && p.stock !== undefined) p.stock -= qty
+  }
+  if (appliedCoupon) appliedCoupon.usedCount = (appliedCoupon.usedCount || 0) + 1
+
+  const cust = upsertCustomer(db, {
+    name: customer.name, phone: customer.phone, address: pickup ? '' : customer.address,
+    email: customer.email, source: 'Website order', status: 'Customer',
+  })
+
+  const orderNumber = `RKB-${db.nextOrderSeq++}`
+  const account = accountFromReq(req)
+  const newOrder = {
+    id: orderNumber,
+    orderNumber,
+    // secret that lets this device reopen the receipt forever, even without an account
+    receiptKey: crypto.randomBytes(12).toString('hex'),
+    accountId: account ? account.id : null,
+    customerId: cust.id,
+    customer: {
+      name: String(customer.name).trim(),
+      phone: String(customer.phone).trim(),
+      address: pickup ? 'Self pickup from bakery' : String(customer.address).trim(),
+    },
+    items: normalizedItems,
+    subtotal,
+    discount,
+    couponCode: appliedCoupon?.code || '',
+    deliveryFee,
+    total,
+    fulfilment: pickup ? 'Pickup' : 'Delivery',
+    deliveryDate: deliveryDate ? String(deliveryDate).slice(0, 10) : '',
+    paymentMethod: 'COD',
+    paymentLabel: 'Cash on Delivery (COD)',
+    paymentStatus: 'Unpaid',
+    notes: notes ? String(notes).trim().slice(0, 500) : '',
+    internalNotes: '',
+    status: 'Pending',
+    createdAt: new Date().toISOString(),
+  }
+
+  db.orders.unshift(newOrder)
+  writeDb(db)
+  res.status(201).json(customerOrderView(newOrder))
+})
+
+// GET /api/orders/track?orderNumber=RKB-1001&phone=98765...  (customer self-service)
+router.get('/track', (req, res) => {
+  const num = String(req.query.orderNumber || '').trim().toUpperCase()
+  const phone = digits(req.query.phone)
+  const order = readDb().orders.find((o) => o.orderNumber === num && phone && digits(o.customer.phone) === phone)
+  if (!order) return res.status(404).json({ error: 'No order found with that number and phone.' })
+  res.json({
+    orderNumber: order.orderNumber, status: order.status, total: order.total, createdAt: order.createdAt,
+    fulfilment: order.fulfilment, deliveryDate: order.deliveryDate, paymentStatus: order.paymentStatus,
+    items: order.items.map((i) => ({ name: i.name, qty: i.qty })),
+  })
+})
+
+// GET /api/orders/receipt/RKB-1001?key=...  — full bill for the receipt page (key, or the owning account)
+router.get('/receipt/:num', (req, res) => {
+  const num = String(req.params.num || '').trim().toUpperCase()
+  const order = readDb().orders.find((o) => o.orderNumber === num)
+  const acc = accountFromReq(req)
+  const key = String(req.query.key || '')
+  const ok = order && ((key && order.receiptKey && key.length === order.receiptKey.length
+    && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(order.receiptKey))) || (acc && order.accountId === acc.id))
+  if (!ok) return res.status(404).json({ error: 'Receipt not found.' })
+  res.json(customerOrderView(order))
+})
+
+router.get('/settings', (_req, res) => res.json(publicSettings(readDb())))
+
+// ---------- Admin ----------
 
 // GET /api/orders
-router.get('/', (req, res) => {
-  const { status, q } = req.query
+router.get('/', requireAdmin, (req, res) => {
+  const { status, q, payment, from, to } = req.query
   const db = readDb()
   let orders = [...db.orders]
 
-  if (status && status !== 'All') {
-    orders = orders.filter((o) => o.status === status)
-  }
+  if (status && status !== 'All') orders = orders.filter((o) => o.status === status)
+  if (payment && payment !== 'All') orders = orders.filter((o) => o.paymentStatus === payment)
+  if (from) orders = orders.filter((o) => o.createdAt.slice(0, 10) >= from)
+  if (to) orders = orders.filter((o) => o.createdAt.slice(0, 10) <= to)
   if (q && String(q).trim()) {
     const term = String(q).trim().toLowerCase()
     orders = orders.filter(
@@ -30,114 +191,59 @@ router.get('/', (req, res) => {
         o.customer.phone.toLowerCase().includes(term)
     )
   }
-
   res.json(orders)
 })
 
-// POST /api/orders — Cash on Delivery (COD) only
-router.post('/', (req, res) => {
-  const { customer, items, notes } = req.body
-
-  if (!customer || !String(customer.name || '').trim()) {
-    return res.status(400).json({ error: 'Customer name is required.' })
-  }
-  if (!String(customer.phone || '').trim() || String(customer.phone).trim().length < 7) {
-    return res.status(400).json({ error: 'Valid phone number is required.' })
-  }
-  if (!String(customer.address || '').trim()) {
-    return res.status(400).json({ error: 'Delivery address is required.' })
-  }
-  if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ error: 'Order must contain at least one item.' })
-  }
-
-  const db = readDb()
-  const normalizedItems = items.map((item) => {
-    const qty = Math.max(1, Math.round(Number(item.qty) || 1))
-    // Look up authoritative price for catalog items; allow custom cake items with valid positive price
-    const catalogProduct =
-      item.id && !String(item.id).startsWith('custom-')
-        ? db.products.find((p) => p.id === Number(item.id))
-        : null
-
-    const unitPrice = catalogProduct
-      ? catalogProduct.price
-      : Math.max(1, Math.round(Number(item.price) || 0))
-
-    return {
-      id: item.id,
-      name: catalogProduct ? catalogProduct.name : String(item.name || 'Custom Item'),
-      unit: catalogProduct ? catalogProduct.unit : String(item.unit || 'custom'),
-      img: catalogProduct ? catalogProduct.img : item.img || '',
-      price: unitPrice,
-      qty,
-      lineTotal: unitPrice * qty,
-      customDetails: item.customDetails || null,
-    }
-  })
-
-  const subtotal = normalizedItems.reduce((sum, i) => sum + i.lineTotal, 0)
-  const deliveryFee = subtotal >= 499 ? 0 : 40
-  const total = subtotal + deliveryFee
-
-  const orderNumber = `RKB-${db.nextOrderSeq++}`
-  const newOrder = {
-    id: orderNumber,
-    orderNumber,
-    customer: {
-      name: String(customer.name).trim(),
-      phone: String(customer.phone).trim(),
-      address: String(customer.address).trim(),
-    },
-    items: normalizedItems,
-    subtotal,
-    deliveryFee,
-    total,
-    paymentMethod: 'COD',
-    paymentLabel: 'Cash on Delivery (COD)',
-    notes: notes ? String(notes).trim() : '',
-    status: 'Pending',
-    createdAt: new Date().toISOString(),
-  }
-
-  db.orders.unshift(newOrder)
-  writeDb(db)
-
-  res.status(201).json(newOrder)
-})
-
 // PATCH /api/orders/:id/status
-router.patch('/:id/status', (req, res) => {
-  const { id } = req.params
-  const { status } = req.body
-
+router.patch('/:id/status', requireAdmin, (req, res) => {
+  const { status } = req.body || {}
   if (!ORDER_STATUSES.includes(status)) {
     return res.status(400).json({ error: `Invalid status. Allowed: ${ORDER_STATUSES.join(', ')}` })
   }
-
   const db = readDb()
-  const order = db.orders.find((o) => o.id === id || o.orderNumber === id)
-  if (!order) {
-    return res.status(404).json({ error: 'Order not found.' })
-  }
+  const order = db.orders.find((o) => o.id === req.params.id || o.orderNumber === req.params.id)
+  if (!order) return res.status(404).json({ error: 'Order not found.' })
 
+  if (status === 'Cancelled' && order.status !== 'Cancelled') restoreStock(db, order)
+  if (order.status === 'Cancelled' && status !== 'Cancelled') {
+    // un-cancelling re-reserves stock
+    for (const it of order.items) {
+      const p = db.products.find((x) => x.id === Number(it.id))
+      if (p && p.stock !== null && p.stock !== undefined) p.stock = Math.max(0, p.stock - it.qty)
+    }
+  }
   order.status = status
+  if (status === 'Delivered') { order.paymentStatus = 'Paid'; order.paidAt = order.paidAt || new Date().toISOString() }
   order.updatedAt = new Date().toISOString()
   writeDb(db)
+  res.json(order)
+})
 
+// PATCH /api/orders/:id — payment status, internal notes, delivery date
+router.patch('/:id', requireAdmin, (req, res) => {
+  const db = readDb()
+  const order = db.orders.find((o) => o.id === req.params.id || o.orderNumber === req.params.id)
+  if (!order) return res.status(404).json({ error: 'Order not found.' })
+  const { paymentStatus, internalNotes, deliveryDate } = req.body || {}
+  if (paymentStatus !== undefined) {
+    if (!PAYMENT_STATUSES.includes(paymentStatus)) return res.status(400).json({ error: 'Invalid payment status.' })
+    order.paymentStatus = paymentStatus
+    order.paidAt = paymentStatus === 'Paid' ? new Date().toISOString() : null
+  }
+  if (internalNotes !== undefined) order.internalNotes = String(internalNotes).slice(0, 1000)
+  if (deliveryDate !== undefined) order.deliveryDate = String(deliveryDate).slice(0, 10)
+  order.updatedAt = new Date().toISOString()
+  writeDb(db)
   res.json(order)
 })
 
 // DELETE /api/orders/:id
-router.delete('/:id', (req, res) => {
-  const { id } = req.params
+router.delete('/:id', requireAdmin, (req, res) => {
   const db = readDb()
-  const idx = db.orders.findIndex((o) => o.id === id || o.orderNumber === id)
-  if (idx === -1) {
-    return res.status(404).json({ error: 'Order not found.' })
-  }
-
+  const idx = db.orders.findIndex((o) => o.id === req.params.id || o.orderNumber === req.params.id)
+  if (idx === -1) return res.status(404).json({ error: 'Order not found.' })
   const [removed] = db.orders.splice(idx, 1)
+  if (removed.status !== 'Cancelled') restoreStock(db, removed)
   writeDb(db)
   res.json({ ok: true, deleted: removed })
 })

@@ -1,33 +1,197 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { SEED_PRODUCTS } from './seed.js'
+import { DEFAULT_POLICIES } from './policies.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const DB_PATH = path.join(__dirname, 'db.json')
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'db.json')
 
-const INITIAL_DB = {
-  nextProductId: 13,
-  nextOrderSeq: 1001,
-  products: SEED_PRODUCTS,
-  orders: [],
-}
+const SEED_SUPPLIERS = [
+  { name: 'Sharma Flour Mills', phone: '', email: '', category: 'Flour & Grains', address: '', notes: 'Maida, atta, suji' },
+  { name: 'Amul Dairy Depot', phone: '', email: '', category: 'Dairy', address: '', notes: 'Butter, milk, cream, paneer' },
+  { name: 'Metro Dry Fruits', phone: '', email: '', category: 'Dry Fruits & Flavours', address: '', notes: 'Nuts, cocoa, essences' },
+]
 
-function ensureDb() {
-  if (!fs.existsSync(DB_PATH)) {
-    fs.writeFileSync(DB_PATH, JSON.stringify(INITIAL_DB, null, 2), 'utf8')
+const SEED_INGREDIENTS = [
+  ['Maida (Refined Flour)', 'kg', 50, 15, 42, 'Flour & Grains'],
+  ['Wheat Atta', 'kg', 30, 10, 38, 'Flour & Grains'],
+  ['Sugar', 'kg', 40, 12, 46, 'Sweeteners'],
+  ['Butter', 'kg', 20, 8, 520, 'Dairy'],
+  ['Fresh Cream', 'ltr', 12, 5, 290, 'Dairy'],
+  ['Milk', 'ltr', 40, 15, 56, 'Dairy'],
+  ['Cocoa Powder', 'kg', 6, 2, 480, 'Flavours'],
+  ['Dark Chocolate', 'kg', 8, 3, 520, 'Flavours'],
+  ['Baking Powder', 'kg', 3, 1, 160, 'Leavening'],
+  ['Yeast', 'kg', 2, 0.5, 380, 'Leavening'],
+  ['Cashew & Pistachio', 'kg', 5, 2, 950, 'Dry Fruits'],
+  ['Cake Boxes (1 kg)', 'pcs', 120, 40, 18, 'Packaging'],
+].map(([name, unit, stock, reorderLevel, costPerUnit, category]) => ({
+  name, unit, stock, reorderLevel, costPerUnit, category, supplierId: null,
+}))
+
+function initialDb() {
+  return {
+    seq: {},
+    nextProductId: 13,
+    nextOrderSeq: 1001,
+    products: SEED_PRODUCTS,
+    orders: [],
+    customers: [],
+    accounts: [],
+    deals: [],
+    tasks: [],
+    ingredients: [],
+    suppliers: [],
+    stockMoves: [],
+    purchases: [],
+    expenses: [],
+    coupons: [],
+    settings: {},
+    admin: {},
+    seeded: false,
+    policies: [],
   }
 }
 
-export function readDb() {
-  ensureDb()
-  const raw = fs.readFileSync(DB_PATH, 'utf8')
-  return JSON.parse(raw)
+const DEFAULT_SETTINGS = {
+  businessName: 'Radhe Krishna Bakery',
+  phone: '+91 98765 43210',
+  whatsapp: '919876543210',
+  email: 'hello@radhekrishnabakery.in',
+  address: 'Shop No. 12, Main Market Road, Your City — 000000',
+  deliveryFee: 40,
+  freeDeliveryMin: 499,
+  acceptingOrders: true,
+  closedMessage: 'We are not taking online orders right now. Please check back soon!',
+  lowStockAlertDefault: 5,
+  // SEO / local business
+  city: '',
+  state: '',
+  pincode: '',
+  lat: '',
+  lng: '',
+  foundedYear: 2008,
+  weekdayOpen: '07:00',
+  weekdayClose: '22:30',
+  sundayOpen: '08:00',
+  sundayClose: '23:00',
+  instagram: '',
+  facebook: '',
+  fssai: 'Applied for / to be updated',
+  gstin: '',
+  siteUrl: '',
 }
 
-export function writeDb(data) {
-  ensureDb()
+/** Fill in any missing collections/keys so older db.json files keep working. */
+function migrate(db) {
+  const base = initialDb()
+  let changed = false
+  for (const [k, v] of Object.entries(base)) {
+    if (db[k] === undefined) { db[k] = v; changed = true }
+  }
+  db.settings = { ...DEFAULT_SETTINGS, ...db.settings }
+  if (!db.settings.authSecret) {
+    db.settings.authSecret = crypto.randomBytes(32).toString('hex')
+    changed = true
+  }
+  if (!db.seeded) {
+    db.suppliers = SEED_SUPPLIERS.map((s, i) => ({ id: i + 1, createdAt: new Date().toISOString(), ...s }))
+    db.ingredients = SEED_INGREDIENTS.map((s, i) => ({ id: i + 1, createdAt: new Date().toISOString(), ...s }))
+    db.coupons = [{
+      id: 1, code: 'WELCOME10', type: 'percent', value: 10, minOrder: 300, maxDiscount: 150,
+      active: true, expiresAt: '', usedCount: 0, createdAt: new Date().toISOString(),
+    }]
+    db.seq = { suppliers: 3, ingredients: 12, coupons: 1 }
+    db.seeded = true
+    changed = true
+  }
+  // Orders from the old version had no payment/fulfilment info
+  for (const o of db.orders) {
+    if (!o.paymentStatus) { o.paymentStatus = o.status === 'Delivered' ? 'Paid' : 'Unpaid'; changed = true }
+    if (!o.fulfilment) { o.fulfilment = 'Delivery'; changed = true }
+    if (o.discount === undefined) { o.discount = 0; changed = true }
+    if (!o.receiptKey) { o.receiptKey = crypto.randomBytes(12).toString('hex'); changed = true }
+  }
+  // Legal pages: add any default policy that is missing (never overwrite admin edits)
+  for (const dp of DEFAULT_POLICIES) {
+    if (!db.policies.some((x) => x.slug === dp.slug)) {
+      db.policies.push({ ...dp, updatedAt: new Date().toISOString() })
+      changed = true
+    }
+  }
+  const usedSlugs = new Set(db.products.map((p) => p.slug).filter(Boolean))
+  for (const p of db.products) {
+    if (!p.slug) { p.slug = uniqueSlug(p.name, usedSlugs, p.id); usedSlugs.add(p.slug); changed = true }
+  }
+  for (const p of db.products) {
+    if (p.available === undefined) { p.available = true; changed = true }
+    if (p.stock === undefined) { p.stock = null; changed = true }
+    if (p.costPrice === undefined) { p.costPrice = 0; changed = true }
+  }
+  return changed
+}
+
+export function slugify(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 70) || 'item'
+}
+
+/** A slug that is not in `used`; appends the id when the plain slug is taken. */
+export function uniqueSlug(name, used, id) {
+  const base = slugify(name)
+  if (!used.has(base)) return base
+  return `${base}-${id}`
+}
+
+let cache = null
+
+function load() {
+  if (!fs.existsSync(DB_PATH)) {
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true })
+    fs.writeFileSync(DB_PATH, JSON.stringify(initialDb(), null, 2), 'utf8')
+  }
+  const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'))
+  if (migrate(db)) persist(db)
+  return db
+}
+
+function persist(data) {
   const tmpPath = `${DB_PATH}.tmp`
   fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8')
   fs.renameSync(tmpPath, DB_PATH)
+}
+
+export function readDb() {
+  if (!cache) cache = load()
+  return cache
+}
+
+export function writeDb(data) {
+  cache = data
+  persist(data)
+}
+
+/** Next auto-increment id for a named collection. */
+export function nextId(db, name) {
+  db.seq[name] = (db.seq[name] || 0) + 1
+  return db.seq[name]
+}
+
+export const PUBLIC_SETTINGS_KEYS = [
+  'businessName', 'phone', 'whatsapp', 'email', 'address',
+  'deliveryFee', 'freeDeliveryMin', 'acceptingOrders', 'closedMessage',
+  'city', 'state', 'pincode', 'lat', 'lng', 'foundedYear',
+  'weekdayOpen', 'weekdayClose', 'sundayOpen', 'sundayClose',
+  'instagram', 'facebook', 'fssai', 'gstin',
+]
+
+export function publicSettings(db) {
+  return Object.fromEntries(PUBLIC_SETTINGS_KEYS.map((k) => [k, db.settings[k]]))
 }

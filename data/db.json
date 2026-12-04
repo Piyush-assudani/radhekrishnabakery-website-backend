@@ -12,7 +12,11 @@
       "tag": "Bestseller",
       "eggless": true,
       "rating": 4.9,
-      "desc": "Layers of moist chocolate sponge with silky dark ganache."
+      "desc": "Layers of moist chocolate sponge with silky dark ganache.",
+      "slug": "belgian-chocolate-truffle",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 2,
@@ -24,7 +28,11 @@
       "tag": "Seasonal",
       "eggless": true,
       "rating": 4.8,
-      "desc": "Vanilla chiffon, whipped cream and handpicked seasonal fruits."
+      "desc": "Vanilla chiffon, whipped cream and handpicked seasonal fruits.",
+      "slug": "fresh-fruit-fantasy",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 3,
@@ -36,7 +44,11 @@
       "tag": "Chef’s Pick",
       "eggless": true,
       "rating": 4.9,
-      "desc": "Velvety cocoa sponge with tangy cream-cheese frosting."
+      "desc": "Velvety cocoa sponge with tangy cream-cheese frosting.",
+      "slug": "red-velvet-classic",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 4,
@@ -48,7 +60,11 @@
       "tag": "Fresh at 7 AM",
       "eggless": false,
       "rating": 4.7,
-      "desc": "27 flaky, golden layers of pure butter goodness."
+      "desc": "27 flaky, golden layers of pure butter goodness.",
+      "slug": "butter-croissant",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 5,
@@ -60,7 +76,11 @@
       "tag": "Desi Fusion",
       "eggless": true,
       "rating": 4.9,
-      "desc": "Saffron-kesar cream, pistachio crumble and rasmalai soaked sponge."
+      "desc": "Saffron-kesar cream, pistachio crumble and rasmalai soaked sponge.",
+      "slug": "rasmalai-pastry",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 6,
@@ -72,7 +92,11 @@
       "tag": "Bestseller",
       "eggless": true,
       "rating": 4.8,
-      "desc": "Dense, gooey and loaded with toasted walnuts."
+      "desc": "Dense, gooey and loaded with toasted walnuts.",
+      "slug": "fudgy-walnut-brownie",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 7,
@@ -84,7 +108,11 @@
       "tag": "24-hr Ferment",
       "eggless": true,
       "rating": 4.7,
-      "desc": "Crackly crust, open crumb and a gentle tang."
+      "desc": "Crackly crust, open crumb and a gentle tang.",
+      "slug": "artisan-sourdough",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 8,
@@ -96,7 +124,11 @@
       "tag": "Daily Fresh",
       "eggless": true,
       "rating": 4.6,
-      "desc": "Soft, pillowy everyday bread — perfect for chai time."
+      "desc": "Soft, pillowy everyday bread — perfect for chai time.",
+      "slug": "milk-bread-loaf",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 9,
@@ -108,7 +140,11 @@
       "tag": "Gift Ready",
       "eggless": true,
       "rating": 4.8,
-      "desc": "Crisp edges, chewy centres, generous Belgian chocolate chips."
+      "desc": "Crisp edges, chewy centres, generous Belgian chocolate chips.",
+      "slug": "choco-chip-cookies",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 10,
@@ -120,7 +156,11 @@
       "tag": "Tea-time",
       "eggless": true,
       "rating": 4.6,
-      "desc": "Whole wheat, roasted cumin and a pinch of salt."
+      "desc": "Whole wheat, roasted cumin and a pinch of salt.",
+      "slug": "atta-jeera-biscuits",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 11,
@@ -132,7 +172,11 @@
       "tag": "Hot Seller",
       "eggless": true,
       "rating": 4.7,
-      "desc": "Buttery puff pastry stuffed with spiced paneer masala."
+      "desc": "Buttery puff pastry stuffed with spiced paneer masala.",
+      "slug": "paneer-puff",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     },
     {
       "id": 12,
@@ -144,8 +188,278 @@
       "tag": "Grilled",
       "eggless": true,
       "rating": 4.5,
-      "desc": "Our own milk bread, fresh veggies and melty cheese."
+      "desc": "Our own milk bread, fresh veggies and melty cheese.",
+      "slug": "veg-cheese-sandwich",
+      "available": true,
+      "stock": null,
+      "costPrice": 0
     }
   ],
-  "orders": []
+  "orders": [],
+  "seq": {
+    "suppliers": 3,
+    "ingredients": 12,
+    "coupons": 1
+  },
+  "customers": [],
+  "deals": [],
+  "tasks": [],
+  "ingredients": [
+    {
+      "id": 1,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Maida (Refined Flour)",
+      "unit": "kg",
+      "stock": 50,
+      "reorderLevel": 15,
+      "costPerUnit": 42,
+      "category": "Flour & Grains",
+      "supplierId": null
+    },
+    {
+      "id": 2,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Wheat Atta",
+      "unit": "kg",
+      "stock": 30,
+      "reorderLevel": 10,
+      "costPerUnit": 38,
+      "category": "Flour & Grains",
+      "supplierId": null
+    },
+    {
+      "id": 3,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Sugar",
+      "unit": "kg",
+      "stock": 40,
+      "reorderLevel": 12,
+      "costPerUnit": 46,
+      "category": "Sweeteners",
+      "supplierId": null
+    },
+    {
+      "id": 4,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Butter",
+      "unit": "kg",
+      "stock": 20,
+      "reorderLevel": 8,
+      "costPerUnit": 520,
+      "category": "Dairy",
+      "supplierId": null
+    },
+    {
+      "id": 5,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Fresh Cream",
+      "unit": "ltr",
+      "stock": 12,
+      "reorderLevel": 5,
+      "costPerUnit": 290,
+      "category": "Dairy",
+      "supplierId": null
+    },
+    {
+      "id": 6,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Milk",
+      "unit": "ltr",
+      "stock": 40,
+      "reorderLevel": 15,
+      "costPerUnit": 56,
+      "category": "Dairy",
+      "supplierId": null
+    },
+    {
+      "id": 7,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Cocoa Powder",
+      "unit": "kg",
+      "stock": 6,
+      "reorderLevel": 2,
+      "costPerUnit": 480,
+      "category": "Flavours",
+      "supplierId": null
+    },
+    {
+      "id": 8,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Dark Chocolate",
+      "unit": "kg",
+      "stock": 8,
+      "reorderLevel": 3,
+      "costPerUnit": 520,
+      "category": "Flavours",
+      "supplierId": null
+    },
+    {
+      "id": 9,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Baking Powder",
+      "unit": "kg",
+      "stock": 3,
+      "reorderLevel": 1,
+      "costPerUnit": 160,
+      "category": "Leavening",
+      "supplierId": null
+    },
+    {
+      "id": 10,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Yeast",
+      "unit": "kg",
+      "stock": 2,
+      "reorderLevel": 0.5,
+      "costPerUnit": 380,
+      "category": "Leavening",
+      "supplierId": null
+    },
+    {
+      "id": 11,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Cashew & Pistachio",
+      "unit": "kg",
+      "stock": 5,
+      "reorderLevel": 2,
+      "costPerUnit": 950,
+      "category": "Dry Fruits",
+      "supplierId": null
+    },
+    {
+      "id": 12,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Cake Boxes (1 kg)",
+      "unit": "pcs",
+      "stock": 120,
+      "reorderLevel": 40,
+      "costPerUnit": 18,
+      "category": "Packaging",
+      "supplierId": null
+    }
+  ],
+  "suppliers": [
+    {
+      "id": 1,
+      "createdAt": "2026-12-04T09:19:56.458Z",
+      "name": "Sharma Flour Mills",
+      "phone": "",
+      "email": "",
+      "category": "Flour & Grains",
+      "address": "",
+      "notes": "Maida, atta, suji"
+    },
+    {
+      "id": 2,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Amul Dairy Depot",
+      "phone": "",
+      "email": "",
+      "category": "Dairy",
+      "address": "",
+      "notes": "Butter, milk, cream, paneer"
+    },
+    {
+      "id": 3,
+      "createdAt": "2026-12-04T09:19:56.459Z",
+      "name": "Metro Dry Fruits",
+      "phone": "",
+      "email": "",
+      "category": "Dry Fruits & Flavours",
+      "address": "",
+      "notes": "Nuts, cocoa, essences"
+    }
+  ],
+  "stockMoves": [],
+  "purchases": [],
+  "expenses": [],
+  "coupons": [
+    {
+      "id": 1,
+      "code": "WELCOME10",
+      "type": "percent",
+      "value": 10,
+      "minOrder": 300,
+      "maxDiscount": 150,
+      "active": true,
+      "expiresAt": "",
+      "usedCount": 0,
+      "createdAt": "2026-12-04T09:19:56.459Z"
+    }
+  ],
+  "settings": {
+    "businessName": "Radhe Krishna Bakery",
+    "phone": "+91 98765 43210",
+    "whatsapp": "919876543210",
+    "email": "hello@radhekrishnabakery.in",
+    "address": "Shop No. 12, Main Market Road, Your City — 000000",
+    "deliveryFee": 40,
+    "freeDeliveryMin": 499,
+    "acceptingOrders": true,
+    "closedMessage": "We are not taking online orders right now. Please check back soon!",
+    "lowStockAlertDefault": 5,
+    "city": "",
+    "state": "",
+    "pincode": "",
+    "lat": "",
+    "lng": "",
+    "foundedYear": 2008,
+    "weekdayOpen": "07:00",
+    "weekdayClose": "22:30",
+    "sundayOpen": "08:00",
+    "sundayClose": "23:00",
+    "instagram": "",
+    "facebook": "",
+    "fssai": "Applied for / to be updated",
+    "gstin": "",
+    "siteUrl": "",
+    "authSecret": "22e2e0f0cb9d29a138c720c28fb8d9e4d6a1835a74a01a9f5b4bed3ea73f7174"
+  },
+  "admin": {},
+  "seeded": true,
+  "policies": [
+    {
+      "slug": "terms-and-conditions",
+      "title": "Terms & Conditions",
+      "summary": "The rules for using our website and placing orders.",
+      "body": "These Terms & Conditions govern your use of the {{businessName}} website and any order you place with us. By browsing the site or placing an order you agree to them.\n\n## 1. About us\n{{businessName}} is a bakery located at {{address}}. You can reach us on {{phone}} or {{email}}. FSSAI licence no.: {{fssai}}.\n\n## 2. Orders\n- All orders are placed through this website, by phone or on WhatsApp, and are confirmed only after our team accepts them.\n- We may decline or cancel an order if an item is unavailable, the delivery address is outside our service area, or we cannot reach you on the phone number provided.\n- Please give a correct name, phone number and address. We are not responsible for failed delivery caused by incorrect details.\n\n## 3. Prices and payment\n- All prices are in Indian Rupees (INR) and include applicable taxes unless stated otherwise.\n- **Payment is Cash on Delivery (COD) only.** You pay the order total in cash when your order is delivered or picked up. We do not accept online payments on this website.\n- Prices and availability can change without notice. The price shown when you place the order is the price you pay.\n- A delivery fee may apply to orders below the free-delivery amount shown at checkout.\n\n## 4. Coupons and offers\n- Coupon codes are valid only for the period and minimum order value stated, cannot be combined unless mentioned, and have no cash value.\n- We may withdraw a coupon at any time and may refuse a coupon that is being misused.\n\n## 5. Custom cakes\n- Custom cake details (flavour, weight, message, design) are confirmed with you before baking. Decorations and colours may vary slightly from reference images because every cake is handmade.\n- Custom cakes need advance notice. Please order at least 24 hours ahead (48 hours for large or themed cakes) and share your delivery date while ordering.\n\n## 6. Food safety, ingredients and allergens\nOur kitchen handles wheat, milk, nuts, soy and other common allergens. Although we label eggless products carefully, we cannot guarantee a product is free of traces of any allergen. See our [Food Safety & Allergen policy](/policy/food-safety-and-allergens).\n\n## 7. Delivery and pickup\nDelivery and pickup are governed by our [Shipping & Delivery policy](/policy/shipping-and-delivery).\n\n## 8. Cancellations and refunds\nPlease read our [Cancellation & Refund policy](/policy/cancellation-and-refund).\n\n## 9. Your conduct\nYou agree not to misuse the website, place fake or prank orders, attempt to disrupt the service, or copy our content, photographs or branding without written permission.\n\n## 10. Intellectual property\nAll text, images, logos and designs on this website belong to {{businessName}} or are used with permission. You may share product links freely, but you may not reproduce our content for commercial use without consent.\n\n## 11. Limitation of liability\nTo the extent permitted by law, our liability for any claim related to an order is limited to the value of that order. We are not liable for delays caused by events beyond our control such as weather, strikes, traffic or festival-day volumes.\n\n## 12. Governing law\nThese terms are governed by the laws of India. Courts at {{city}} will have jurisdiction over any dispute.\n\n## 13. Changes\nWe may update these terms from time to time. The updated version applies from the date it is published on this page.\n\n## 14. Contact\nQuestions? Write to {{email}} or call {{phone}}.",
+      "updatedAt": "2026-12-04T09:19:56.459Z"
+    },
+    {
+      "slug": "privacy-policy",
+      "title": "Privacy Policy",
+      "summary": "What personal data we collect, why, and how we protect it.",
+      "body": "{{businessName}} respects your privacy. This policy explains what information we collect when you use our website or place an order, how we use it, and your choices. It is written to be consistent with the Information Technology Act, 2000 and the Digital Personal Data Protection Act, 2023.\n\n## 1. Information we collect\n- **Order details:** your name, phone number, delivery address, email (if you give it), items ordered, delivery date and notes.\n- **Enquiry details:** the name, phone, email and message you send through our quote form.\n- **Technical data:** basic information such as browser type and pages visited, used to keep the site working. We do not run advertising trackers.\n\n## 2. How we use it\n- To confirm, bake, deliver and support your order.\n- To contact you about your order or enquiry by phone, SMS or WhatsApp.\n- To maintain our customer records, for example to remember your address and preferences for faster repeat orders.\n- To meet legal, tax and food-safety obligations.\n\nWe only send promotional messages if you have ordered from us or asked us to, and you can ask us to stop at any time.\n\n## 3. Sharing\nWe do not sell your personal data. We share it only with people who need it to fulfil your order, such as our delivery staff, or when required by law.\n\n## 4. Payments\nOrders are Cash on Delivery. We never ask for or store your card, UPI or bank details on this website.\n\n## 5. Storage and security\nYour data is stored on secured servers and access is restricted to authorised staff through a password-protected admin panel. No system is perfectly secure, but we take reasonable steps to protect your data.\n\n## 6. How long we keep it\nWe keep order records for as long as needed for accounting and legal purposes and customer records until you ask us to delete them.\n\n## 7. Your rights\nYou may ask us to access, correct or delete your personal data, or withdraw consent for marketing messages, by contacting {{email}} or {{phone}}. We will respond within a reasonable time.\n\n## 8. Cookies and local storage\nThis website uses your browser's local storage to remember the items in your basket. It does not use third-party advertising cookies.\n\n## 9. Children\nOur website is meant for adults. We do not knowingly collect data from children.\n\n## 10. Changes\nWe may update this policy. The latest version will always be on this page.\n\n## 11. Contact\n{{businessName}}, {{address}}. Email: {{email}}. Phone: {{phone}}.",
+      "updatedAt": "2026-12-04T09:19:56.459Z"
+    },
+    {
+      "slug": "cancellation-and-refund",
+      "title": "Cancellation & Refund Policy",
+      "summary": "When you can cancel an order and what happens if something is wrong.",
+      "body": "We bake fresh, often to order, so cancellations and refunds work a little differently from packaged goods.\n\n## 1. Cancelling an order\n- **Regular items:** you can cancel free of charge until the order moves to \"Baking\". Call {{phone}} or message us on WhatsApp as soon as possible.\n- **Custom cakes:** you can cancel free of charge within 2 hours of placing the order and at least 24 hours before the delivery time. After that, ingredients and decoration work have started and we may not be able to cancel.\n- We may cancel an order if an item is unavailable or we cannot reach you. In that case you are not charged.\n\n## 2. Payment and refunds\nBecause all orders are **Cash on Delivery**, you do not pay anything in advance. If an order is cancelled before delivery, there is nothing to refund. If you have paid in cash on delivery and are entitled to a refund under this policy, we will refund the amount in cash or by a mutually agreed method within 7 working days.\n\n## 3. Wrong, damaged or unsatisfactory orders\nIf your order arrives damaged, incorrect or not as described:\n- Tell us within 2 hours of delivery by phone or WhatsApp with a clear photo.\n- After checking, we will offer a replacement, a redo of the item, or a refund of the affected item's price, whichever is suitable.\n\n## 4. What we cannot refund\n- Change of mind after a fresh or custom item has been baked or delivered.\n- Minor variations in decoration, colour or shape of handmade cakes.\n- Orders delayed because of wrong address, unreachable phone number or no one available to receive the order.\n- Damage caused after delivery, including poor storage.\n\n## 5. Contact\nEmail {{email}} or call {{phone}}.",
+      "updatedAt": "2026-12-04T09:19:56.459Z"
+    },
+    {
+      "slug": "shipping-and-delivery",
+      "title": "Shipping & Delivery Policy",
+      "summary": "Delivery areas, timings, fees and pickup.",
+      "body": "## 1. Where we deliver\nWe deliver locally from {{address}}. When you enter your address at checkout, our team checks it and will call you if it is outside our delivery area. We do not ship nationwide.\n\n## 2. Delivery fee\nA delivery fee of ₹{{deliveryFee}} applies to orders below ₹{{freeDeliveryMin}}. Delivery is free on orders of ₹{{freeDeliveryMin}} or more after discounts. Pickup from our shop is always free.\n\n## 3. Timings\n- Regular items are usually delivered the same day, subject to availability.\n- Custom cakes are delivered on the date you choose, in an agreed time window. Please order in advance.\n- Delivery time estimates are not guarantees. Traffic, weather, festival days and high order volume can cause delays; we will keep you informed.\n\n## 4. Order tracking\nYou can follow your order with the \"Track order\" option on our website using your order number and phone number.\n\n## 5. Receiving your order\n- Someone must be available to receive the order and pay the amount in cash. Please keep the exact amount ready where possible.\n- If we cannot reach you or no one is available, we will try to contact you; undelivered fresh items cannot be re-delivered free of charge and may be cancelled.\n- Please inspect the cake box on delivery and tell the delivery person about any damage right away.\n\n## 6. Pickup\nChoose \"Pickup from shop\" at checkout. We will confirm the time slot. Please carry your order number.\n\n## 7. Storing your cake\nKeep cream cakes refrigerated and consume them within the timeframe shown on the product or told to you at delivery. Take cakes out of the fridge about 20 minutes before serving.\n\n## 8. Contact\nCall {{phone}} or email {{email}}.",
+      "updatedAt": "2026-12-04T09:19:56.459Z"
+    },
+    {
+      "slug": "cash-on-delivery-policy",
+      "title": "Cash on Delivery (COD) Policy",
+      "summary": "How paying cash on delivery works.",
+      "body": "{{businessName}} accepts **Cash on Delivery (COD) only**. We do not take online payments on this website.\n\n## How it works\n- Place your order on the website. You do not pay anything at that moment.\n- Our team confirms the order, usually by phone or WhatsApp.\n- Pay the total shown on your order, in cash, to the delivery person when the order is delivered (or at the shop for pickup).\n\n## Good to know\n- Please keep the exact change ready. Our delivery staff may not always carry change for large notes.\n- The amount payable is shown at checkout and includes any delivery fee and coupon discount.\n- We may call to confirm large, custom or bulk orders before baking, and may ask for an advance for very large orders. We will tell you before we do.\n- Repeated refusal of COD orders may lead us to stop accepting COD orders from that phone number or address.\n- You will receive a bill with your order on request.\n\n## Questions\nCall {{phone}} or email {{email}}.",
+      "updatedAt": "2026-12-04T09:19:56.459Z"
+    },
+    {
+      "slug": "food-safety-and-allergens",
+      "title": "Food Safety & Allergen Information",
+      "summary": "Ingredients, allergens, vegetarian and eggless information.",
+      "body": "## Our kitchen\n{{businessName}} operates under FSSAI licence no. {{fssai}}. We follow food hygiene practices for ingredient storage, baking, packing and delivery.\n\n## Vegetarian and eggless\n- All products are vegetarian (green-dot).\n- Products marked \"Eggless\" are made without eggs. Other items may contain eggs; check the product page.\n\n## Allergens\nOur products may contain or come into contact with: **gluten (wheat), milk and milk products, tree nuts, peanuts, soy, sesame and eggs.** Our kitchen is not allergen-free, so we cannot guarantee that any item is free from traces of these ingredients.\n\nIf you or someone you are ordering for has a food allergy, please tell us before ordering by calling {{phone}}. Do not rely on the website alone.\n\n## Shelf life and storage\nFreshly baked items are best on the day of delivery. Cream cakes should be refrigerated; breads and cookies should be kept in airtight containers. Follow the storage note given with your order.\n\n## Feedback and complaints\nIf you have a food safety concern, contact us immediately at {{phone}} or {{email}} and keep the packaging and a photo of the product.",
+      "updatedAt": "2026-12-04T09:19:56.459Z"
+    }
+  ],
+  "accounts": []
 }
