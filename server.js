@@ -1,6 +1,8 @@
 import express from 'express'
 import cors from 'cors'
 import compression from 'compression'
+import multer from 'multer'
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import productsRouter from './routes/products.js'
@@ -19,6 +21,23 @@ import { requireAdmin, checkPassword, issueToken } from './middleware/auth.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT) || 5050
+const UPLOADS_DIR = path.join(__dirname, 'uploads')
+if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true })
+
+const customCakeUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
+    filename: (_req, file, cb) => {
+      const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg'
+      cb(null, `custom-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`)
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype && file.mimetype.startsWith('image/')) cb(null, true)
+    else cb(new Error('Please upload an image file (JPG, PNG, or WebP).'))
+  },
+})
 
 const app = express()
 app.set('trust proxy', true)
@@ -48,6 +67,10 @@ app.use('/api/policies', policiesPublic)
 app.use('/api/products', productsRouter) // GET public; writes protected inside
 app.use('/api/orders', ordersRouter) // POST + /track public; rest protected inside
 app.use('/api/account', accountRouter) // customer sign-up / login / profile / order history
+app.post('/api/uploads/custom-cake', customCakeUpload.single('image'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Please select an image to upload.' })
+  res.status(201).json({ url: `/uploads/${req.file.filename}` })
+})
 
 // Website contact / bulk-order enquiry -> creates a CRM lead + a deal in the "New" stage
 app.post('/api/enquiries', (req, res) => {
