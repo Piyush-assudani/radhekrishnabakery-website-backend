@@ -143,17 +143,35 @@ router.post('/', (req, res) => {
   res.status(201).json(customerOrderView(newOrder))
 })
 
-// GET /api/orders/track?orderNumber=RKB-1001&phone=98765...  (customer self-service)
+// GET /api/orders/track?orderNumber=RKB-1001  OR  ?name=...&phone=...
 router.get('/track', (req, res) => {
   const num = String(req.query.orderNumber || '').trim().toUpperCase()
+  const name = String(req.query.name || '').trim().toLowerCase()
   const phone = digits(req.query.phone)
-  const order = readDb().orders.find((o) => o.orderNumber === num && phone && digits(o.customer.phone) === phone)
-  if (!order) return res.status(404).json({ error: 'No order found with that number and phone.' })
-  res.json({
+  const db = readDb()
+
+  const serialize = (order) => ({
     orderNumber: order.orderNumber, status: order.status, total: order.total, createdAt: order.createdAt,
     fulfilment: order.fulfilment, deliveryDate: order.deliveryDate, paymentStatus: order.paymentStatus,
+    customerName: order.customer?.name,
     items: order.items.map((i) => ({ name: i.name, qty: i.qty })),
   })
+
+  if (num) {
+    const order = db.orders.find((o) => o.orderNumber === num && (!phone || digits(o.customer.phone) === phone))
+    if (!order) return res.status(404).json({ error: 'No order found with that Order ID.' })
+    return res.json(serialize(order))
+  }
+
+  if (name && phone) {
+    const matches = db.orders.filter(
+      (o) => digits(o.customer.phone) === phone && String(o.customer.name || '').toLowerCase().includes(name)
+    )
+    if (!matches.length) return res.status(404).json({ error: 'No orders found for that name and mobile number.' })
+    return res.json({ orders: matches.slice(0, 10).map(serialize) })
+  }
+
+  return res.status(400).json({ error: 'Enter an Order ID, or your name and mobile number.' })
 })
 
 // GET /api/orders/receipt/RKB-1001?key=...  — full bill for the receipt page (key, or the owning account)
