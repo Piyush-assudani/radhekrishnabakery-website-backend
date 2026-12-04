@@ -52,6 +52,7 @@ function initialDb() {
     admin: {},
     seeded: false,
     policies: [],
+    reviews: [],
   }
 }
 
@@ -143,6 +144,7 @@ function migrate(db) {
     if (o.discount === undefined) { o.discount = 0; changed = true }
     if (!o.receiptKey) { o.receiptKey = crypto.randomBytes(12).toString('hex'); changed = true }
   }
+  if (!Array.isArray(db.reviews)) { db.reviews = []; changed = true }
   // Legal pages: add any default policy that is missing (never overwrite admin edits)
   for (const dp of DEFAULT_POLICIES) {
     if (!db.policies.some((x) => x.slug === dp.slug)) {

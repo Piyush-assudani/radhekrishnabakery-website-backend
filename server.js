@@ -95,6 +95,32 @@ app.use('/api/policies', policiesPublic)
 app.use('/api/products', productsRouter) // GET public; writes protected inside
 app.use('/api/orders', ordersRouter) // POST + /track public; rest protected inside
 app.use('/api/account', accountRouter) // customer sign-up / login / profile / order history
+
+app.get('/api/reviews', (_req, res) => {
+  res.json(readDb().reviews || [])
+})
+
+app.post('/api/reviews', rateLimit({ windowMs: 60_000, max: 10, prefix: 'reviews' }), (req, res) => {
+  const b = req.body || {}
+  const name = String(b.name || '').trim().slice(0, 60)
+  const role = String(b.role || 'Balotra customer').trim().slice(0, 60)
+  const text = String(b.text || '').trim().slice(0, 400)
+  const rating = Math.min(5, Math.max(1, Math.round(Number(b.rating) || 5)))
+  if (!name) return res.status(400).json({ error: 'Please enter your name.' })
+  if (text.length < 10) return res.status(400).json({ error: 'Please write at least 10 characters for your review.' })
+  const db = readDb()
+  const review = {
+    id: nextId(db, 'reviews'),
+    name,
+    role: role || 'Balotra customer',
+    text,
+    rating,
+    createdAt: new Date().toISOString(),
+  }
+  db.reviews.unshift(review)
+  writeDb(db)
+  res.status(201).json(review)
+})
 app.post('/api/uploads/custom-cake', customCakeUpload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Please select an image to upload.' })
   res.status(201).json({ url: `/uploads/${req.file.filename}` })
@@ -148,6 +174,16 @@ admin.use('/coupons', coupons)
 admin.use('/settings', settingsAdmin)
 admin.use('/reports', reports)
 admin.use('/policies', policiesAdmin)
+admin.get('/reviews', (_req, res) => res.json(readDb().reviews || []))
+admin.delete('/reviews/:id', (req, res) => {
+  const db = readDb()
+  const id = Number(req.params.id)
+  const idx = (db.reviews || []).findIndex((r) => r.id === id)
+  if (idx === -1) return res.status(404).json({ error: 'Review not found.' })
+  db.reviews.splice(idx, 1)
+  writeDb(db)
+  res.json({ ok: true })
+})
 app.use('/api/admin', admin)
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }))
