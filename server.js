@@ -1,6 +1,8 @@
+import http from 'node:http'
 import express from 'express'
 import cors from 'cors'
 import compression from 'compression'
+import { Server as SocketServer } from 'socket.io'
 import multer from 'multer'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -18,6 +20,7 @@ import { buildFaq, buildAbout } from './data/content.js'
 import { withLabels } from './lib/seo.js'
 import { readDb, writeDb, nextId } from './data/store.js'
 import { requireAdmin, checkPassword, issueToken } from './middleware/auth.js'
+import { rateLimit } from './middleware/rateLimit.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT) || 5050
@@ -44,12 +47,37 @@ app.set('trust proxy', true)
 app.disable('x-powered-by')
 app.use(compression())
 app.use((_req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' })
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  })
   next()
 })
 
-app.use(cors())
+const ALLOWED_ORIGINS = new Set([
+  'https://radhekrishnabakery.pages.dev',
+  'https://bakery.piyushassudani.in',
+  ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map((s) => s.trim()) : []),
+])
+const corsOptions = {
+  origin(origin, cb) {
+    if (!origin || ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin) || /^https:\/\/[a-z0-9-]+\.radhekrishnabakery\.pages\.dev$/.test(origin)) {
+      return cb(null, true)
+    }
+    return cb(new Error('Origin not allowed by CORS'))
+  },
+  credentials: true,
+}
+
+app.use(cors(corsOptions))
 app.use(express.json({ limit: '1mb' }))
+app.use('/api', rateLimit({ windowMs: 60_000, max: 180, prefix: 'api' }))
+app.use('/api/admin/login', rateLimit({ windowMs: 60_000, max: 15, prefix: 'admin-login' }))
+app.use('/api/account/login', rateLimit({ windowMs: 60_000, max: 20, prefix: 'cust-login' }))
+app.use('/api/account/signup', rateLimit({ windowMs: 60_000, max: 15, prefix: 'cust-signup' }))
+app.use('/api/orders', (req, res, next) => (req.method === 'POST' ? rateLimit({ windowMs: 60_000, max: 20, prefix: 'orders' })(req, res, next) : next()))
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '30d' }))
 
 // ---------- Public ----------
@@ -131,7 +159,14 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || 'Internal server error' })
 })
 
-app.listen(PORT, () => {
+const server = http.createServer(app)
+const io = new SocketServer(server, { cors: corsOptions })
+app.set('io', io)
+
+process.on('uncaughtException', (err) => console.error('[uncaughtException]', err))
+process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err))
+
+server.listen(PORT, () => {
   console.log(`Radhe Krishna Bakery backend running at http://localhost:${PORT}`)
   if (!process.env.ADMIN_PASSWORD) console.log('Admin login password: admin123 (set ADMIN_PASSWORD or change it in Settings)')
 })

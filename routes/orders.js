@@ -55,8 +55,18 @@ export function validateBalotraAddress(addr) {
   return ''
 }
 
+const idempotencyCache = new Map() // key -> { order, at }
+setInterval(() => {
+  const cutoff = Date.now() - 10 * 60_000
+  for (const [k, v] of idempotencyCache) if (v.at < cutoff) idempotencyCache.delete(k)
+}, 60_000).unref()
+
 // POST /api/orders — Cash on Delivery (COD) only
 router.post('/', (req, res) => {
+  const idemKey = String(req.get('Idempotency-Key') || req.body?.idempotencyKey || '').trim()
+  if (idemKey && idempotencyCache.has(idemKey)) {
+    return res.status(200).json(idempotencyCache.get(idemKey).order)
+  }
   const { customer, items, notes, couponCode, fulfilment, deliveryDate, preferredTime } = req.body || {}
   const db = readDb()
   const settings = db.settings
@@ -186,7 +196,10 @@ router.post('/', (req, res) => {
 
   db.orders.unshift(newOrder)
   writeDb(db)
-  res.status(201).json(customerOrderView(newOrder))
+  const view = customerOrderView(newOrder)
+  if (idemKey) idempotencyCache.set(idemKey, { order: view, at: Date.now() })
+  req.app.get('io')?.emit('order:created', { orderNumber: newOrder.orderNumber, status: newOrder.status, total: newOrder.total })
+  res.status(201).json(view)
 })
 
 // GET /api/orders/track?orderNumber=RKB-1001  OR  ?name=...&phone=...

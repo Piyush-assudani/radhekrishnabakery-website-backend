@@ -57,10 +57,10 @@ function initialDb() {
 
 const DEFAULT_SETTINGS = {
   businessName: 'Radhe Krishna Bakery',
-  phone: '+91 98765 43210',
-  whatsapp: '919876543210',
+  phone: '+91 96105 69782',
+  whatsapp: '919610569782',
   email: 'hello@radhekrishnabakery.in',
-  address: 'Shop No. 12, Main Market Road, Your City — 000000',
+  address: 'Nayapura C Road, Behind Arora Namkeen, Opp. of Khiani Hospital, Balotra, Rajasthan 344022',
   deliveryFee: 40,
   freeDeliveryMin: 499,
   acceptingOrders: true,
@@ -96,9 +96,9 @@ const DEFAULT_SETTINGS = {
   ],
   lowStockAlertDefault: 5,
   // SEO / local business
-  city: '',
-  state: '',
-  pincode: '',
+  city: 'Balotra',
+  state: 'RJ',
+  pincode: '344022',
   lat: '',
   lng: '',
   foundedYear: 2008,
@@ -191,10 +191,29 @@ function load() {
   return db
 }
 
+let lastBackupAt = 0
+const BACKUP_DIR = path.join(path.dirname(DB_PATH), 'backups')
+
 function persist(data) {
+  const json = JSON.stringify(data, null, 2)
   const tmpPath = `${DB_PATH}.tmp`
-  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8')
+  fs.writeFileSync(tmpPath, json, 'utf8')
   fs.renameSync(tmpPath, DB_PATH)
+
+  // Automatic rotating daily backup (throttled to once every 5 minutes)
+  const now = Date.now()
+  if (now - lastBackupAt > 5 * 60_000) {
+    lastBackupAt = now
+    try {
+      fs.mkdirSync(BACKUP_DIR, { recursive: true })
+      const day = new Date().toISOString().slice(0, 10)
+      fs.writeFileSync(path.join(BACKUP_DIR, `db-${day}.json`), json, 'utf8')
+      const files = fs.readdirSync(BACKUP_DIR).filter((f) => f.startsWith('db-') && f.endsWith('.json')).sort()
+      for (const old of files.slice(0, Math.max(0, files.length - 7))) {
+        fs.unlinkSync(path.join(BACKUP_DIR, old))
+      }
+    } catch { /* backup failure never blocks primary write */ }
+  }
 }
 
 export function readDb() {
