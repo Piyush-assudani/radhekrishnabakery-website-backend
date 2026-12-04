@@ -102,6 +102,18 @@ settingsAdmin.put('/', (req, res) => {
   if (b.foundedYear !== undefined) s.foundedYear = Math.min(new Date().getFullYear(), Math.max(1900, Math.round(num(b.foundedYear, s.foundedYear))))
   if (b.lowStockAlertDefault !== undefined) s.lowStockAlertDefault = Math.max(0, num(b.lowStockAlertDefault, 5))
   if (b.acceptingOrders !== undefined) s.acceptingOrders = bool(b.acceptingOrders, true)
+  if (b.orderWindowEnabled !== undefined) s.orderWindowEnabled = bool(b.orderWindowEnabled, false)
+  if (b.orderStartTime !== undefined) s.orderStartTime = str(b.orderStartTime, '07:00').slice(0, 5)
+  if (b.orderEndTime !== undefined) s.orderEndTime = str(b.orderEndTime, '22:00').slice(0, 5)
+  if (Array.isArray(b.timeRules)) {
+    s.timeRules = b.timeRules.slice(0, 12).map((r) => ({
+      label: str(r?.label, 'Slot').slice(0, 60),
+      from: str(r?.from, '07:00').slice(0, 5),
+      to: str(r?.to, '22:00').slice(0, 5),
+      waitText: str(r?.waitText, '30–45 mins').slice(0, 80),
+      accepting: bool(r?.accepting, true),
+    }))
+  }
   writeDb(db)
   const { authSecret, ...rest } = s
   res.json(rest)

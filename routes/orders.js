@@ -21,15 +21,40 @@ function restoreStock(db, order) {
 
 // ---------- Public ----------
 
+function currentIstTime() {
+  return new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit' })
+}
+
+function inTimeRange(now, from, to) {
+  if (!from || !to) return false
+  if (from <= to) return now >= from && now < to
+  return now >= from || now < to // overnight e.g. 22:00 -> 07:00
+}
+
+function matchTimeRule(settings) {
+  const now = currentIstTime()
+  const rules = Array.isArray(settings.timeRules) ? settings.timeRules : []
+  return { now, rule: rules.find((r) => inTimeRange(now, r.from, r.to)) || null }
+}
+
 // POST /api/orders — Cash on Delivery (COD) only
 router.post('/', (req, res) => {
-  const { customer, items, notes, couponCode, fulfilment, deliveryDate } = req.body || {}
+  const { customer, items, notes, couponCode, fulfilment, deliveryDate, preferredTime } = req.body || {}
   const db = readDb()
   const settings = db.settings
+  const { now, rule } = matchTimeRule(settings)
 
   // Staff placing phone / walk-in orders from the admin panel bypass the closed switch
-  if (!settings.acceptingOrders && !isAdminReq(req)) {
-    return res.status(503).json({ error: settings.closedMessage || 'Orders are currently closed.' })
+  if (!isAdminReq(req)) {
+    if (!settings.acceptingOrders) {
+      return res.status(503).json({ error: settings.closedMessage || 'Orders are currently closed.' })
+    }
+    if (settings.orderWindowEnabled && !inTimeRange(now, settings.orderStartTime, settings.orderEndTime)) {
+      return res.status(503).json({ error: `Online orders are accepted between ${settings.orderStartTime} and ${settings.orderEndTime}.` })
+    }
+    if (rule && rule.accepting === false) {
+      return res.status(503).json({ error: rule.waitText || `Orders are paused during ${rule.label} (${rule.from}–${rule.to}).` })
+    }
   }
   if (!customer || !String(customer.name || '').trim()) {
     return res.status(400).json({ error: 'Customer name is required.' })
@@ -129,6 +154,8 @@ router.post('/', (req, res) => {
     total,
     fulfilment: pickup ? 'Pickup' : 'Delivery',
     deliveryDate: deliveryDate ? String(deliveryDate).slice(0, 10) : '',
+    preferredTime: preferredTime ? String(preferredTime).trim().slice(0, 120) : '',
+    estimatedWait: rule?.waitText || '',
     paymentMethod: 'COD',
     paymentLabel: 'Cash on Delivery (COD)',
     paymentStatus: 'Unpaid',

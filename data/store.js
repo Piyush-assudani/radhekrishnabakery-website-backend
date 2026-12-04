@@ -65,6 +65,15 @@ const DEFAULT_SETTINGS = {
   freeDeliveryMin: 499,
   acceptingOrders: true,
   closedMessage: 'We are not taking online orders right now. Please check back soon!',
+  orderWindowEnabled: false,
+  orderStartTime: '07:00',
+  orderEndTime: '22:00',
+  timeRules: [
+    { label: 'Morning', from: '07:00', to: '12:00', waitText: '30–40 mins', accepting: true },
+    { label: 'Afternoon', from: '12:00', to: '17:00', waitText: '40–50 mins', accepting: true },
+    { label: 'Evening Rush', from: '17:00', to: '22:00', waitText: '50–60 mins', accepting: true },
+    { label: 'Night (Next Morning)', from: '22:00', to: '07:00', waitText: 'Delivered next morning 8:00 AM', accepting: true },
+  ],
   lowStockAlertDefault: 5,
   // SEO / local business
   city: '',
@@ -187,6 +196,7 @@ export function nextId(db, name) {
 export const PUBLIC_SETTINGS_KEYS = [
   'businessName', 'phone', 'whatsapp', 'email', 'address',
   'deliveryFee', 'freeDeliveryMin', 'acceptingOrders', 'closedMessage',
+  'orderWindowEnabled', 'orderStartTime', 'orderEndTime', 'timeRules',
   'city', 'state', 'pincode', 'lat', 'lng', 'foundedYear',
   'weekdayOpen', 'weekdayClose', 'sundayOpen', 'sundayClose',
   'instagram', 'facebook', 'fssai', 'gstin',

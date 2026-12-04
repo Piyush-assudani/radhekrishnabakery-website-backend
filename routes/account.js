@@ -175,7 +175,8 @@ export const customerOrderView = (o) => ({
   orderNumber: o.orderNumber, receiptKey: o.receiptKey, status: o.status, statuses: ORDER_STATUSES,
   createdAt: o.createdAt, updatedAt: o.updatedAt, customer: o.customer, items: o.items,
   subtotal: o.subtotal, discount: o.discount, couponCode: o.couponCode, deliveryFee: o.deliveryFee, total: o.total,
-  fulfilment: o.fulfilment, deliveryDate: o.deliveryDate, paymentLabel: o.paymentLabel, paymentStatus: o.paymentStatus, notes: o.notes,
+  fulfilment: o.fulfilment, deliveryDate: o.deliveryDate, preferredTime: o.preferredTime, estimatedWait: o.estimatedWait,
+  paymentLabel: o.paymentLabel, paymentStatus: o.paymentStatus, notes: o.notes,
 })
 
 router.get('/orders', requireAccount, (req, res) => {
