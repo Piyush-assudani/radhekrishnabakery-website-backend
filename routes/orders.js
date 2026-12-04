@@ -37,6 +37,24 @@ function matchTimeRule(settings) {
   return { now, rule: rules.find((r) => inTimeRange(now, r.from, r.to)) || null }
 }
 
+const BALOTRA_PINS = new Set(['344022', '344024', '344025'])
+const OUTSIDE_CITIES = ['jodhpur', 'jaipur', 'barmer', 'udaipur', 'bikaner', 'ajmer', 'kota', 'pali', 'jaisalmer', 'delhi', 'mumbai', 'pune', 'bangalore', 'bengaluru', 'ahmedabad', 'surat', 'nagaur', 'sirohi', 'jalore', 'gurgaon', 'noida', 'hyderabad', 'chennai', 'kolkata']
+
+export function validateBalotraAddress(addr) {
+  const s = String(addr || '').trim()
+  if (!s) return 'Delivery address is required.'
+  const lower = s.toLowerCase()
+  const outsideCity = OUTSIDE_CITIES.find((c) => new RegExp(`\\b${c}\\b`, 'i').test(lower))
+  if (outsideCity) {
+    return 'Sorry! We currently deliver only in Balotra, Rajasthan. Please enter a Balotra address or choose Pickup from shop.'
+  }
+  const pins = s.match(/\b\d{6}\b/g) || []
+  if (pins.some((p) => !BALOTRA_PINS.has(p))) {
+    return 'Sorry! Delivery is available only in Balotra, Rajasthan (PIN 344022 / 344024). Please choose Pickup from shop.'
+  }
+  return ''
+}
+
 // POST /api/orders — Cash on Delivery (COD) only
 router.post('/', (req, res) => {
   const { customer, items, notes, couponCode, fulfilment, deliveryDate, preferredTime } = req.body || {}
@@ -63,8 +81,9 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'Please enter a valid 10-digit phone number.' })
   }
   const pickup = fulfilment === 'Pickup'
-  if (!pickup && !String(customer.address || '').trim()) {
-    return res.status(400).json({ error: 'Delivery address is required.' })
+  if (!pickup) {
+    const addrErr = validateBalotraAddress(customer.address)
+    if (addrErr) return res.status(400).json({ error: addrErr })
   }
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'Order must contain at least one item.' })

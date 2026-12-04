@@ -40,6 +40,8 @@ function requireAccount(req, res, next) {
 
 const publicAccount = (a) => ({
   id: a.id, name: a.name, phone: a.phone, email: a.email,
+  altPhone: a.altPhone || '', birthday: a.birthday || '', anniversary: a.anniversary || '',
+  defaultFulfilment: a.defaultFulfilment || 'Delivery', dietaryNote: a.dietaryNote || '',
   addresses: a.addresses || [], wishlist: a.wishlist || [], createdAt: a.createdAt,
 })
 
@@ -132,6 +134,11 @@ router.patch('/me', requireAccount, (req, res) => {
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email.' })
     acc.email = email
   }
+  if (b.altPhone !== undefined) acc.altPhone = str(b.altPhone).slice(0, 20)
+  if (b.birthday !== undefined) acc.birthday = str(b.birthday).slice(0, 10)
+  if (b.anniversary !== undefined) acc.anniversary = str(b.anniversary).slice(0, 10)
+  if (b.defaultFulfilment !== undefined) acc.defaultFulfilment = b.defaultFulfilment === 'Pickup' ? 'Pickup' : 'Delivery'
+  if (b.dietaryNote !== undefined) acc.dietaryNote = str(b.dietaryNote).slice(0, 200)
   if (b.newPassword !== undefined) {
     if (!verify(String(b.currentPassword || ''), acc.passwordHash)) return res.status(400).json({ error: 'Current password is wrong.' })
     if (String(b.newPassword).length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters.' })

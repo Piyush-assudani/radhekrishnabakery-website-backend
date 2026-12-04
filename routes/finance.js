@@ -103,6 +103,23 @@ settingsAdmin.put('/', (req, res) => {
   if (b.lowStockAlertDefault !== undefined) s.lowStockAlertDefault = Math.max(0, num(b.lowStockAlertDefault, 5))
   if (b.acceptingOrders !== undefined) s.acceptingOrders = bool(b.acceptingOrders, true)
   if (b.orderWindowEnabled !== undefined) s.orderWindowEnabled = bool(b.orderWindowEnabled, false)
+  if (b.topbarText !== undefined) s.topbarText = str(b.topbarText, '').slice(0, 180)
+  if (b.showTopbarOffers !== undefined) s.showTopbarOffers = bool(b.showTopbarOffers, true)
+  if (b.customStudio && typeof b.customStudio === 'object') {
+    const cs = b.customStudio
+    s.customStudio = {
+      occasions: Array.isArray(cs.occasions) ? cs.occasions.map((x) => str(x)).filter(Boolean).slice(0, 20) : s.customStudio?.occasions || [],
+      flavours: Array.isArray(cs.flavours) ? cs.flavours.filter((f) => str(f?.label)).slice(0, 20).map((f) => ({
+        id: str(f.id || f.label).toLowerCase().replace(/[^a-z0-9]+/g, ''),
+        label: str(f.label).slice(0, 60),
+        add: Math.max(0, Math.round(num(f.add, 0))),
+      })) : s.customStudio?.flavours || [],
+      weights: Array.isArray(cs.weights) ? cs.weights.filter((w) => Number(w?.kg) > 0).slice(0, 10).map((w) => ({
+        kg: Number(w.kg),
+        base: Math.max(1, Math.round(num(w.base, 500))),
+      })) : s.customStudio?.weights || [],
+    }
+  }
   if (b.orderStartTime !== undefined) s.orderStartTime = str(b.orderStartTime, '07:00').slice(0, 5)
   if (b.orderEndTime !== undefined) s.orderEndTime = str(b.orderEndTime, '22:00').slice(0, 5)
   if (Array.isArray(b.timeRules)) {
