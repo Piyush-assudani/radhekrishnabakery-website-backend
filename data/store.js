@@ -68,6 +68,29 @@ const DEFAULT_SETTINGS = {
   closedMessage: 'We are not taking online orders right now. Please check back soon!',
   topbarText: '🌿 100% Pure Veg · 100% Eggless · Cash on Delivery in Balotra',
   showTopbarOffers: true,
+  siteContent: {
+    storyHeadline: 'A small oven, a big family',
+    storyP1: 'What began in 2008 as a tiny neighbourhood oven in Balotra has grown into the place families visit for every birthday, every festival and every lazy Sunday breakfast. We still knead by hand, taste every batch, and believe that good food is a form of seva.',
+    storyP2: 'Our kitchen is 100% vegetarian and 100% eggless. Our recipes blend classic baking with the flavours we grew up with — kesar, elaichi, rasmalai and gulkand.',
+    storyYears: '16+',
+    statCustomers: 10000,
+    statRecipes: 120,
+    statCakes: 25000,
+    highlights: [
+      { title: '100% pure veg', text: 'A fully vegetarian kitchen. Every cake is 100% eggless.' },
+      { title: 'Baked from 4 AM', text: 'Ovens fire up before sunrise, so it’s fresh by breakfast.' },
+      { title: 'Real ingredients', text: 'Butter, fresh cream and no artificial preservatives.' },
+      { title: 'Pay on delivery', text: 'Order online and pay cash when it reaches your door.' },
+    ],
+    gallery: [
+      'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1569864358642-9d1684040f43?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1517433670267-08bbd4be890f?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1571115177098-24ec42ed204d?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1599785209707-a456fc1337bb?auto=format&fit=crop&w=700&q=80',
+    ],
+  },
   customStudio: {
     occasions: ['Birthday', 'Anniversary', 'Wedding', 'Janmashtami', 'Kids Theme', 'Corporate'],
     flavours: [
@@ -238,7 +261,7 @@ export const PUBLIC_SETTINGS_KEYS = [
   'businessName', 'phone', 'whatsapp', 'email', 'address',
   'deliveryFee', 'freeDeliveryMin', 'acceptingOrders', 'closedMessage',
   'orderWindowEnabled', 'orderStartTime', 'orderEndTime', 'timeRules',
-  'topbarText', 'showTopbarOffers', 'customStudio',
+  'topbarText', 'showTopbarOffers', 'customStudio', 'siteContent',
   'city', 'state', 'pincode', 'lat', 'lng', 'foundedYear',
   'weekdayOpen', 'weekdayClose', 'sundayOpen', 'sundayClose',
   'instagram', 'facebook', 'fssai', 'gstin',

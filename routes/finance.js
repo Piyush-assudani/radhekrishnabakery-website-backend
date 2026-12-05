@@ -109,6 +109,24 @@ settingsAdmin.put('/', (req, res) => {
   if (b.orderWindowEnabled !== undefined) s.orderWindowEnabled = bool(b.orderWindowEnabled, false)
   if (b.topbarText !== undefined) s.topbarText = str(b.topbarText, '').slice(0, 180)
   if (b.showTopbarOffers !== undefined) s.showTopbarOffers = bool(b.showTopbarOffers, true)
+  if (b.siteContent && typeof b.siteContent === 'object') {
+    const sc = b.siteContent
+    s.siteContent = {
+      storyHeadline: str(sc.storyHeadline, s.siteContent?.storyHeadline).slice(0, 120),
+      storyP1: str(sc.storyP1, s.siteContent?.storyP1).slice(0, 600),
+      storyP2: str(sc.storyP2, s.siteContent?.storyP2).slice(0, 600),
+      storyYears: str(sc.storyYears, s.siteContent?.storyYears || '16+').slice(0, 16),
+      statCustomers: Math.max(0, Math.round(num(sc.statCustomers, s.siteContent?.statCustomers ?? 10000))),
+      statRecipes: Math.max(0, Math.round(num(sc.statRecipes, s.siteContent?.statRecipes ?? 120))),
+      statCakes: Math.max(0, Math.round(num(sc.statCakes, s.siteContent?.statCakes ?? 25000))),
+      highlights: Array.isArray(sc.highlights)
+        ? sc.highlights.slice(0, 4).map((h) => ({ title: str(h?.title).slice(0, 60), text: str(h?.text).slice(0, 160) }))
+        : s.siteContent?.highlights || [],
+      gallery: Array.isArray(sc.gallery)
+        ? sc.gallery.map((g) => str(g)).filter(Boolean).slice(0, 12)
+        : s.siteContent?.gallery || [],
+    }
+  }
   if (b.customStudio && typeof b.customStudio === 'object') {
     const cs = b.customStudio
     s.customStudio = {

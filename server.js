@@ -183,8 +183,13 @@ admin.patch('/reviews/:id', (req, res) => {
   const db = readDb()
   const r = (db.reviews || []).find((x) => x.id === Number(req.params.id))
   if (!r) return res.status(404).json({ error: 'Review not found.' })
-  if (req.body?.hidden !== undefined) r.hidden = !!req.body.hidden
-  if (req.body?.reply !== undefined) r.reply = String(req.body.reply).trim().slice(0, 400)
+  const b = req.body || {}
+  if (b.hidden !== undefined) r.hidden = !!b.hidden
+  if (b.reply !== undefined) r.reply = String(b.reply).trim().slice(0, 400)
+  if (b.name !== undefined && String(b.name).trim()) r.name = String(b.name).trim().slice(0, 60)
+  if (b.role !== undefined) r.role = String(b.role).trim().slice(0, 60) || 'Balotra customer'
+  if (b.text !== undefined && String(b.text).trim().length >= 5) r.text = String(b.text).trim().slice(0, 400)
+  if (b.rating !== undefined) r.rating = Math.min(5, Math.max(1, Math.round(Number(b.rating) || 5)))
   writeDb(db)
   res.json(r)
 })
