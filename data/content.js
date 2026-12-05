@@ -37,6 +37,18 @@ export const buildFaq = (s) => [
     a: `Our kitchen handles gluten, milk, nuts, soy and eggs, so we cannot guarantee any item is allergen-free. Please call us before ordering and read our Food Safety & Allergen information.`,
   },
   {
+    q: `Where is ${s.businessName}${s.city ? ` in ${s.city}` : ''}?`,
+    a: `We are at ${s.address}. Call ${s.phone} if you need directions, or order online for home delivery.`,
+  },
+  {
+    q: `Do you deliver cakes across ${s.city || 'the city'}?`,
+    a: `Yes. We deliver within ${s.city || 'the city'} for ₹${s.deliveryFee} (free on orders of ₹${s.freeDeliveryMin} or more). For addresses outside ${s.city || 'the city'}, choose free pickup from our shop.`,
+  },
+  {
+    q: 'Is the bakery pure vegetarian?',
+    a: `Yes. ${s.businessName} is a 100% vegetarian kitchen, and every cake can be made eggless.`,
+  },
+  {
     q: 'What are your opening hours?',
     a: `Monday to Saturday ${s.weekdayOpenLabel} – ${s.weekdayCloseLabel}, Sunday ${s.sundayOpenLabel} – ${s.sundayCloseLabel}.`,
   },

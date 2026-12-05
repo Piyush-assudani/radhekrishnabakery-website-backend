@@ -15,7 +15,7 @@ import { ingredients, suppliers, movements, purchases } from './routes/inventory
 import { expenses, coupons, couponPublic, settingsPublic, settingsAdmin, reports, EXPENSE_CATEGORIES } from './routes/finance.js'
 import { CATEGORIES } from './data/seed.js'
 import { policiesPublic, policiesAdmin } from './routes/policies.js'
-import { mountSeo } from './routes/seo.js'
+import { mountSeo, seoPage, seoFile } from './routes/seo.js'
 import { buildFaq, buildAbout } from './data/content.js'
 import { withLabels } from './lib/seo.js'
 import { readDb, writeDb, nextId } from './data/store.js'
@@ -73,6 +73,9 @@ const corsOptions = {
 
 app.use(cors(corsOptions))
 app.use(express.json({ limit: '1mb' }))
+// Edge SEO lookups for the website (cheap, cached reads) are not counted against visitors' limits
+app.get('/api/seo/page', seoPage)
+app.get('/api/seo/file/:name', seoFile)
 app.use('/api', rateLimit({ windowMs: 60_000, max: 180, prefix: 'api' }))
 app.use('/api/admin/login', rateLimit({ windowMs: 60_000, max: 15, prefix: 'admin-login' }))
 app.use('/api/account/login', rateLimit({ windowMs: 60_000, max: 20, prefix: 'cust-login' }))
@@ -97,7 +100,7 @@ app.use('/api/orders', ordersRouter) // POST + /track public; rest protected ins
 app.use('/api/account', accountRouter) // customer sign-up / login / profile / order history
 
 app.get('/api/reviews', (_req, res) => {
-  res.json(readDb().reviews || [])
+  res.json((readDb().reviews || []).filter((r) => !r.hidden).map(({ hidden, reply, ...r }) => (reply ? { ...r, reply } : r)))
 })
 
 app.post('/api/reviews', rateLimit({ windowMs: 60_000, max: 10, prefix: 'reviews' }), (req, res) => {
@@ -175,6 +178,15 @@ admin.use('/settings', settingsAdmin)
 admin.use('/reports', reports)
 admin.use('/policies', policiesAdmin)
 admin.get('/reviews', (_req, res) => res.json(readDb().reviews || []))
+admin.patch('/reviews/:id', (req, res) => {
+  const db = readDb()
+  const r = (db.reviews || []).find((x) => x.id === Number(req.params.id))
+  if (!r) return res.status(404).json({ error: 'Review not found.' })
+  if (req.body?.hidden !== undefined) r.hidden = !!req.body.hidden
+  if (req.body?.reply !== undefined) r.reply = String(req.body.reply).trim().slice(0, 400)
+  writeDb(db)
+  res.json(r)
+})
 admin.delete('/reviews/:id', (req, res) => {
   const db = readDb()
   const id = Number(req.params.id)

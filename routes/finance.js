@@ -96,8 +96,12 @@ settingsAdmin.put('/', (req, res) => {
   }
   if (b.deliveryFee !== undefined) s.deliveryFee = Math.max(0, num(b.deliveryFee, s.deliveryFee))
   if (b.freeDeliveryMin !== undefined) s.freeDeliveryMin = Math.max(0, num(b.freeDeliveryMin, s.freeDeliveryMin))
-  for (const k of ['city', 'state', 'pincode', 'lat', 'lng', 'weekdayOpen', 'weekdayClose', 'sundayOpen', 'sundayClose', 'instagram', 'facebook', 'fssai', 'gstin', 'siteUrl']) {
+  for (const k of ['city', 'state', 'pincode', 'lat', 'lng', 'weekdayOpen', 'weekdayClose', 'sundayOpen', 'sundayClose', 'instagram', 'facebook', 'fssai', 'gstin', 'siteUrl', 'googleBusinessUrl', 'justdialUrl', 'zomatoUrl', 'swiggyUrl']) {
     if (b[k] !== undefined) s[k] = str(b[k])
+  }
+  // Search Console / Bing verification: keep only the token, even if the whole <meta> tag is pasted
+  for (const k of ['googleVerification', 'bingVerification']) {
+    if (b[k] !== undefined) s[k] = (str(b[k]).match(/content=["']([^"']+)/)?.[1] || str(b[k])).replace(/[^A-Za-z0-9_\-]/g, '').slice(0, 100)
   }
   if (b.foundedYear !== undefined) s.foundedYear = Math.min(new Date().getFullYear(), Math.max(1900, Math.round(num(b.foundedYear, s.foundedYear))))
   if (b.lowStockAlertDefault !== undefined) s.lowStockAlertDefault = Math.max(0, num(b.lowStockAlertDefault, 5))

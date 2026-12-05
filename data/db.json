@@ -397,6 +397,105 @@
     "freeDeliveryMin": 499,
     "acceptingOrders": true,
     "closedMessage": "We are not taking online orders right now. Please check back soon!",
+    "topbarText": "🌿 100% Pure Veg · 100% Eggless · Cash on Delivery in Balotra",
+    "showTopbarOffers": true,
+    "customStudio": {
+      "occasions": [
+        "Birthday",
+        "Anniversary",
+        "Wedding",
+        "Janmashtami",
+        "Kids Theme",
+        "Corporate"
+      ],
+      "flavours": [
+        {
+          "id": "choco",
+          "label": "Chocolate Truffle",
+          "add": 0
+        },
+        {
+          "id": "butterscotch",
+          "label": "Butterscotch",
+          "add": 0
+        },
+        {
+          "id": "pineapple",
+          "label": "Pineapple",
+          "add": 0
+        },
+        {
+          "id": "redvelvet",
+          "label": "Red Velvet",
+          "add": 150
+        },
+        {
+          "id": "rasmalai",
+          "label": "Rasmalai",
+          "add": 200
+        },
+        {
+          "id": "biscoff",
+          "label": "Lotus Biscoff",
+          "add": 250
+        }
+      ],
+      "weights": [
+        {
+          "kg": 0.5,
+          "base": 550
+        },
+        {
+          "kg": 1,
+          "base": 1000
+        },
+        {
+          "kg": 1.5,
+          "base": 1450
+        },
+        {
+          "kg": 2,
+          "base": 1900
+        },
+        {
+          "kg": 3,
+          "base": 2800
+        }
+      ]
+    },
+    "orderWindowEnabled": false,
+    "orderStartTime": "07:00",
+    "orderEndTime": "22:00",
+    "timeRules": [
+      {
+        "label": "Morning",
+        "from": "07:00",
+        "to": "12:00",
+        "waitText": "30–40 mins",
+        "accepting": true
+      },
+      {
+        "label": "Afternoon",
+        "from": "12:00",
+        "to": "17:00",
+        "waitText": "40–50 mins",
+        "accepting": true
+      },
+      {
+        "label": "Evening Rush",
+        "from": "17:00",
+        "to": "22:00",
+        "waitText": "50–60 mins",
+        "accepting": true
+      },
+      {
+        "label": "Night (Next Morning)",
+        "from": "22:00",
+        "to": "07:00",
+        "waitText": "Delivered next morning 8:00 AM",
+        "accepting": true
+      }
+    ],
     "lowStockAlertDefault": 5,
     "city": "",
     "state": "",
@@ -461,5 +560,6 @@
       "updatedAt": "2026-12-04T09:19:56.459Z"
     }
   ],
-  "accounts": []
+  "accounts": [],
+  "reviews": []
 }
