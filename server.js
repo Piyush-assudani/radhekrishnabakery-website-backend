@@ -57,6 +57,9 @@ app.use((_req, res, next) => {
 })
 
 const ALLOWED_ORIGINS = new Set([
+  'https://radhekrishnabakerybalotra.in',
+  'https://www.radhekrishnabakerybalotra.in',
+  'https://admin.radhekrishnabakerybalotra.in',
   'https://radhekrishnabakery.pages.dev',
   'https://radhekrishnabakeryadmin.pages.dev',
   'https://bakery.piyushassudani.in',
@@ -178,6 +181,10 @@ admin.use('/coupons', coupons)
 admin.use('/settings', settingsAdmin)
 admin.use('/reports', reports)
 admin.use('/policies', policiesAdmin)
+admin.post('/uploads', customCakeUpload.single('image'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Please select an image to upload.' })
+  res.status(201).json({ url: `/uploads/${req.file.filename}` })
+})
 admin.get('/reviews', (_req, res) => res.json(readDb().reviews || []))
 admin.patch('/reviews/:id', (req, res) => {
   const db = readDb()
