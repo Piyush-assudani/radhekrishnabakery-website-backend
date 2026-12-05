@@ -58,12 +58,13 @@ app.use((_req, res, next) => {
 
 const ALLOWED_ORIGINS = new Set([
   'https://radhekrishnabakery.pages.dev',
+  'https://radhekrishnabakeryadmin.pages.dev',
   'https://bakery.piyushassudani.in',
   ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map((s) => s.trim()) : []),
 ])
 const corsOptions = {
   origin(origin, cb) {
-    if (!origin || ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin) || /^https:\/\/[a-z0-9-]+\.radhekrishnabakery\.pages\.dev$/.test(origin)) {
+    if (!origin || ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin) || /^https:\/\/[a-z0-9-]+\.radhekrishnabakery(admin)?\.pages\.dev$/.test(origin)) {
       return cb(null, true)
     }
     return cb(new Error('Origin not allowed by CORS'))
