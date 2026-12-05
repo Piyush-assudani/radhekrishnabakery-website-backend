@@ -72,8 +72,11 @@ router.post('/', (req, res) => {
   const settings = db.settings
   const { now, rule } = matchTimeRule(settings)
 
+  const isStaff = isAdminReq(req)
+  const isCounter = isStaff && Boolean(req.body?.counterSale)
+
   // Staff placing phone / walk-in orders from the admin panel bypass the closed switch
-  if (!isAdminReq(req)) {
+  if (!isStaff) {
     if (!settings.acceptingOrders) {
       return res.status(503).json({ error: settings.closedMessage || 'Orders are currently closed.' })
     }
@@ -84,15 +87,17 @@ router.post('/', (req, res) => {
       return res.status(503).json({ error: rule.waitText || `Orders are paused during ${rule.label} (${rule.from}–${rule.to}).` })
     }
   }
-  if (!customer || !String(customer.name || '').trim()) {
+  const custName = String(customer?.name || '').trim() || (isCounter ? 'Walk-in Customer' : '')
+  const custPhone = String(customer?.phone || '').trim()
+  if (!custName) {
     return res.status(400).json({ error: 'Customer name is required.' })
   }
-  if (digits(customer.phone).length < 10) {
+  if (!isCounter && digits(custPhone).length < 10) {
     return res.status(400).json({ error: 'Please enter a valid 10-digit phone number.' })
   }
-  const pickup = fulfilment === 'Pickup'
+  const pickup = fulfilment === 'Pickup' || isCounter
   if (!pickup) {
-    const addrErr = validateBalotraAddress(customer.address)
+    const addrErr = validateBalotraAddress(customer?.address)
     if (addrErr) return res.status(400).json({ error: addrErr })
   }
   if (!Array.isArray(items) || items.length === 0) {
@@ -156,24 +161,31 @@ router.post('/', (req, res) => {
   }
   if (appliedCoupon) appliedCoupon.usedCount = (appliedCoupon.usedCount || 0) + 1
 
-  const cust = upsertCustomer(db, {
-    name: customer.name, phone: customer.phone, address: pickup ? '' : customer.address,
-    email: customer.email, source: 'Website order', status: 'Customer',
-  })
+  const cust = digits(custPhone).length >= 10
+    ? upsertCustomer(db, {
+        name: custName, phone: custPhone, address: pickup ? '' : customer?.address,
+        email: customer?.email, source: isCounter ? 'Shop Counter' : 'Website order', status: 'Customer',
+      })
+    : null
 
   const orderNumber = `RKB-${db.nextOrderSeq++}`
   const account = accountFromReq(req)
+  const reqPayMethod = isStaff && ['Cash', 'UPI', 'COD'].includes(req.body?.paymentMethod) ? req.body.paymentMethod : 'COD'
+  const reqPayStatus = isStaff && PAYMENT_STATUSES.includes(req.body?.paymentStatus) ? req.body.paymentStatus : 'Unpaid'
+  const reqStatus = isStaff && ORDER_STATUSES.includes(req.body?.status) ? req.body.status : 'Pending'
+  const payLabel = reqPayMethod === 'UPI' ? 'Paid at Shop (UPI)' : reqPayMethod === 'Cash' ? 'Paid at Shop (Cash)' : 'Cash on Delivery (COD)'
+
   const newOrder = {
     id: orderNumber,
     orderNumber,
     // secret that lets this device reopen the receipt forever, even without an account
     receiptKey: crypto.randomBytes(12).toString('hex'),
     accountId: account ? account.id : null,
-    customerId: cust.id,
+    customerId: cust ? cust.id : null,
     customer: {
-      name: String(customer.name).trim(),
-      phone: String(customer.phone).trim(),
-      address: pickup ? 'Self pickup from bakery' : String(customer.address).trim(),
+      name: custName,
+      phone: custPhone || 'Counter Sale',
+      address: isCounter ? 'Shop Counter Sale' : pickup ? 'Self pickup from bakery' : String(customer.address).trim(),
     },
     items: normalizedItems,
     subtotal,
@@ -181,16 +193,16 @@ router.post('/', (req, res) => {
     couponCode: appliedCoupon?.code || '',
     deliveryFee,
     total,
-    fulfilment: pickup ? 'Pickup' : 'Delivery',
+    fulfilment: isCounter ? 'Counter' : pickup ? 'Pickup' : 'Delivery',
     deliveryDate: deliveryDate ? String(deliveryDate).slice(0, 10) : '',
     preferredTime: preferredTime ? String(preferredTime).trim().slice(0, 120) : '',
-    estimatedWait: rule?.waitText || '',
-    paymentMethod: 'COD',
-    paymentLabel: 'Cash on Delivery (COD)',
-    paymentStatus: 'Unpaid',
+    estimatedWait: isCounter ? '' : (rule?.waitText || ''),
+    paymentMethod: reqPayMethod,
+    paymentLabel: payLabel,
+    paymentStatus: reqPayStatus,
     notes: notes ? String(notes).trim().slice(0, 500) : '',
     internalNotes: '',
-    status: 'Pending',
+    status: reqStatus,
     createdAt: new Date().toISOString(),
   }
 
