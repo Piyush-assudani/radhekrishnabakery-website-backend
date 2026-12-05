@@ -111,20 +111,38 @@ settingsAdmin.put('/', (req, res) => {
   if (b.showTopbarOffers !== undefined) s.showTopbarOffers = bool(b.showTopbarOffers, true)
   if (b.siteContent && typeof b.siteContent === 'object') {
     const sc = b.siteContent
+    const prev = s.siteContent || {}
     s.siteContent = {
-      storyHeadline: str(sc.storyHeadline, s.siteContent?.storyHeadline).slice(0, 120),
-      storyP1: str(sc.storyP1, s.siteContent?.storyP1).slice(0, 600),
-      storyP2: str(sc.storyP2, s.siteContent?.storyP2).slice(0, 600),
-      storyYears: str(sc.storyYears, s.siteContent?.storyYears || '16+').slice(0, 16),
-      statCustomers: Math.max(0, Math.round(num(sc.statCustomers, s.siteContent?.statCustomers ?? 10000))),
-      statRecipes: Math.max(0, Math.round(num(sc.statRecipes, s.siteContent?.statRecipes ?? 120))),
-      statCakes: Math.max(0, Math.round(num(sc.statCakes, s.siteContent?.statCakes ?? 25000))),
+      ...prev,
+      heroHindi: str(sc.heroHindi, prev.heroHindi).slice(0, 80),
+      heroLead: str(sc.heroLead, prev.heroLead).slice(0, 320),
+      heroRating: str(sc.heroRating, prev.heroRating || '4.9').slice(0, 10),
+      heroOccasions: Array.isArray(sc.heroOccasions) ? sc.heroOccasions.map((x) => str(x)).filter(Boolean).slice(0, 12) : prev.heroOccasions || [],
+      marqueeItems: Array.isArray(sc.marqueeItems) ? sc.marqueeItems.map((x) => str(x)).filter(Boolean).slice(0, 16) : prev.marqueeItems || [],
+      collectionsEyebrow: str(sc.collectionsEyebrow, prev.collectionsEyebrow).slice(0, 60),
+      collectionsTitle: str(sc.collectionsTitle, prev.collectionsTitle).slice(0, 100),
+      menuEyebrow: str(sc.menuEyebrow, prev.menuEyebrow).slice(0, 60),
+      menuTitle: str(sc.menuTitle, prev.menuTitle).slice(0, 100),
+      menuSubtitle: str(sc.menuSubtitle, prev.menuSubtitle).slice(0, 220),
+      customTeaserEyebrow: str(sc.customTeaserEyebrow, prev.customTeaserEyebrow).slice(0, 60),
+      customTeaserTitle: str(sc.customTeaserTitle, prev.customTeaserTitle).slice(0, 100),
+      customTeaserText: str(sc.customTeaserText, prev.customTeaserText).slice(0, 320),
+      footerTagline: str(sc.footerTagline, prev.footerTagline).slice(0, 240),
+      storyImg1: str(sc.storyImg1, prev.storyImg1).slice(0, 400),
+      storyImg2: str(sc.storyImg2, prev.storyImg2).slice(0, 400),
+      storyHeadline: str(sc.storyHeadline, prev.storyHeadline).slice(0, 120),
+      storyP1: str(sc.storyP1, prev.storyP1).slice(0, 600),
+      storyP2: str(sc.storyP2, prev.storyP2).slice(0, 600),
+      storyYears: str(sc.storyYears, prev.storyYears || '16+').slice(0, 16),
+      statCustomers: Math.max(0, Math.round(num(sc.statCustomers, prev.statCustomers ?? 10000))),
+      statRecipes: Math.max(0, Math.round(num(sc.statRecipes, prev.statRecipes ?? 120))),
+      statCakes: Math.max(0, Math.round(num(sc.statCakes, prev.statCakes ?? 25000))),
       highlights: Array.isArray(sc.highlights)
         ? sc.highlights.slice(0, 4).map((h) => ({ title: str(h?.title).slice(0, 60), text: str(h?.text).slice(0, 160) }))
-        : s.siteContent?.highlights || [],
+        : prev.highlights || [],
       gallery: Array.isArray(sc.gallery)
         ? sc.gallery.map((g) => str(g)).filter(Boolean).slice(0, 12)
-        : s.siteContent?.gallery || [],
+        : prev.gallery || [],
     }
   }
   if (b.customStudio && typeof b.customStudio === 'object') {
